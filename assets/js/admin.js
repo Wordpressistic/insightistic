@@ -282,6 +282,14 @@
 				loadCloudflare( false );
 			}
 		} );
+		// A queue link may target Search Console instead of the default Overview.
+		if ( new URLSearchParams( window.location.search ).get( 'insightistic_tab' ) === 'search-console' ) {
+			$( '.isp-dash-tab[data-tab="search-console"]' ).trigger( 'click' );
+		}
+		// Review broken URLs must work even while a different panel is active.
+		$( '#isp-do-next a[href$="#isp-404-card"]' ).on( 'click', function () {
+			$( '.isp-dash-tab[data-tab="overview"]' ).trigger( 'click' );
+		} );
 	}
 
 	/* ================================================================== */

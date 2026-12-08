@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Insightistic plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Insightistic 4.8.0\n"
+"Project-Id-Version: Insightistic 4.8.1\n"
 "Report-Msgid-Bugs-To: https://wordpressistic.com\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T08:10:14+00:00\n"
+"POT-Creation-Date: 2026-12-08T08:53:20+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: insightistic/make-pot 1.0\n"
 "X-Domain: insightistic\n"
@@ -54,11 +54,11 @@ msgstr ""
 msgid "0–49: Poor"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:221
+#: includes/class-insightistic-admin.php:231
 msgid "1 hour ago"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:219
+#: includes/class-insightistic-admin.php:229
 msgid "1 min ago"
 msgstr ""
 
@@ -66,7 +66,7 @@ msgstr ""
 msgid "1. Create or connect your free Insightistic account on the Account page. 2. Return here and enable AI plus consent. 3. Load a dashboard and click Get AI Insights. The connection test verifies the account route without spending AI credits."
 msgstr ""
 
-#: templates/dashboard.php:288
+#: templates/dashboard.php:290
 #: templates/settings.php:487
 msgid "404 & Broken Link Monitor"
 msgstr ""
@@ -125,7 +125,7 @@ msgstr ""
 msgid "AI credits"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:198
+#: includes/class-insightistic-admin.php:208
 msgid "AI is analysing your data"
 msgstr ""
 
@@ -276,7 +276,7 @@ msgstr ""
 msgid "Anomaly Alerts"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:230
+#: includes/class-insightistic-admin.php:240
 msgid "Approximate per-run cost (provider pricing varies)"
 msgstr ""
 
@@ -360,19 +360,19 @@ msgstr ""
 msgid "Checks the Insightistic account connection without generating an AI response or spending AI credits."
 msgstr ""
 
-#: templates/dashboard.php:295
+#: templates/dashboard.php:297
 msgid "Clear log"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:238
+#: includes/class-insightistic-admin.php:248
 msgid "Clear the 404 log? This cannot be undone."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:237
+#: includes/class-insightistic-admin.php:247
 msgid "Clear this saved key? You will need to paste it again to use this provider."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:241
+#: includes/class-insightistic-admin.php:251
 msgid "Click Save Email Automation first to use the new values."
 msgstr ""
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "Connect your Google Analytics 4 property"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:546
+#: includes/class-insightistic-admin.php:556
 msgid "Connect your Insightistic account first."
 msgstr ""
 
@@ -537,7 +537,7 @@ msgstr ""
 msgid "Connected. Insightistic Cloud AI is ready to use."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:498
+#: includes/class-insightistic-admin.php:508
 msgid "Connected. This site is now linked to your free Insightistic account."
 msgstr ""
 
@@ -545,7 +545,7 @@ msgstr ""
 msgid "Connection"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:526
+#: includes/class-insightistic-admin.php:536
 msgid "Connection refreshed."
 msgstr ""
 
@@ -570,7 +570,7 @@ msgstr ""
 msgid "Conv. Rate"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:228
+#: includes/class-insightistic-admin.php:238
 msgid "Copied"
 msgstr ""
 
@@ -590,7 +590,7 @@ msgstr ""
 msgid "Core Web Vitals"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:245
+#: includes/class-insightistic-admin.php:255
 msgid "Could not parse JSON. Please paste the entire contents of your service account key file."
 msgstr ""
 
@@ -649,7 +649,7 @@ msgstr ""
 msgid "Create an API key in Google Cloud Console  APIs & Services  Credentials. Enable the PageSpeed Insights API on the same project."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:244
+#: includes/class-insightistic-admin.php:254
 msgid "Credentials extracted! Please also fill in your GA4 Property ID, then click Save Settings."
 msgstr ""
 
@@ -722,7 +722,7 @@ msgstr ""
 msgid "Direct navigation: Cloudflare dashboard → My Profile → API Tokens → Create Token. Full API documentation lives under Developers → API in the Cloudflare dashboard."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:232
+#: includes/class-insightistic-admin.php:242
 #: templates/settings.php:412
 #: templates/settings.php:497
 #: templates/settings.php:516
@@ -734,7 +734,7 @@ msgstr ""
 msgid "Disconnect site"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:568
+#: includes/class-insightistic-admin.php:578
 msgid "Disconnected. Cloud AI and dashboard sync are paused. Analytics, IndexNow, email digests and every other module keep working."
 msgstr ""
 
@@ -750,7 +750,7 @@ msgstr ""
 msgid "Don’t have a key yet?"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:224
+#: includes/class-insightistic-admin.php:234
 msgid "Download Reports"
 msgstr ""
 
@@ -790,7 +790,7 @@ msgstr ""
 msgid "Email Deliverability"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:239
+#: includes/class-insightistic-admin.php:249
 msgid "Email Digest Preview"
 msgstr ""
 
@@ -798,7 +798,7 @@ msgstr ""
 msgid "Email automation scheduled"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:321
+#: includes/class-insightistic-admin.php:331
 msgid "Email automation settings saved."
 msgstr ""
 
@@ -818,7 +818,7 @@ msgstr ""
 msgid "Enable Analytics Data API ↗"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:291
+#: includes/class-insightistic-admin.php:301
 msgid "Enable Email Automations addon first."
 msgstr ""
 
@@ -850,11 +850,11 @@ msgstr ""
 msgid "Enable the toggle, Save Settings, then open your site in a new tab and watch events arrive in GA4 → Reports → Realtime."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:353
+#: includes/class-insightistic-admin.php:363
 msgid "Enable this addon first."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:231
+#: includes/class-insightistic-admin.php:241
 #: templates/addons.php:182
 #: templates/settings.php:411
 #: templates/settings.php:496
@@ -1008,7 +1008,7 @@ msgstr ""
 msgid "For launch, connect a real SMTP provider and verify SPF, DKIM, and DMARC for your sender domain. WordPress default mail can work, but it is not reliable enough for serious customer reporting."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:217
+#: includes/class-insightistic-admin.php:227
 #: templates/speed-test.php:56
 msgid "Force refresh"
 msgstr ""
@@ -1196,7 +1196,7 @@ msgstr ""
 msgid "IndexNow"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:421
+#: includes/class-insightistic-admin.php:431
 msgid "Insight snapshot saved."
 msgstr ""
 
@@ -1241,7 +1241,7 @@ msgstr ""
 msgid "Insightistic Cloud AI Settings"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:462
+#: includes/class-insightistic-admin.php:472
 msgid "Insightistic Cloud AI connection verified. No AI credits were used."
 msgstr ""
 
@@ -1333,18 +1333,18 @@ msgstr ""
 msgid "Install the release ZIP on a clean WordPress site."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:254
-#: includes/class-insightistic-admin.php:286
-#: includes/class-insightistic-admin.php:330
-#: includes/class-insightistic-admin.php:347
-#: includes/class-insightistic-admin.php:371
-#: includes/class-insightistic-admin.php:399
-#: includes/class-insightistic-admin.php:433
-#: includes/class-insightistic-admin.php:455
-#: includes/class-insightistic-admin.php:477
-#: includes/class-insightistic-admin.php:511
-#: includes/class-insightistic-admin.php:542
-#: includes/class-insightistic-admin.php:564
+#: includes/class-insightistic-admin.php:264
+#: includes/class-insightistic-admin.php:296
+#: includes/class-insightistic-admin.php:340
+#: includes/class-insightistic-admin.php:357
+#: includes/class-insightistic-admin.php:381
+#: includes/class-insightistic-admin.php:409
+#: includes/class-insightistic-admin.php:443
+#: includes/class-insightistic-admin.php:465
+#: includes/class-insightistic-admin.php:487
+#: includes/class-insightistic-admin.php:521
+#: includes/class-insightistic-admin.php:552
+#: includes/class-insightistic-admin.php:574
 #: includes/class-insightistic-ai.php:130
 #: includes/class-insightistic-cloudflare.php:106
 #: includes/class-insightistic-cloudflare.php:170
@@ -1376,7 +1376,7 @@ msgstr ""
 msgid "Invalid addon report."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:261
+#: includes/class-insightistic-admin.php:271
 msgid "Invalid addon."
 msgstr ""
 
@@ -1471,12 +1471,12 @@ msgstr ""
 msgid "Load Addon Report"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:213
+#: includes/class-insightistic-admin.php:223
 #: templates/dashboard.php:696
 msgid "Load Commerce Data"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:212
+#: includes/class-insightistic-admin.php:222
 #: templates/dashboard.php:330
 #: templates/dashboard.php:579
 msgid "Load Data"
@@ -1502,7 +1502,7 @@ msgstr ""
 #: templates/dashboard.php:239
 #: templates/dashboard.php:248
 #: templates/dashboard.php:268
-#: templates/dashboard.php:298
+#: templates/dashboard.php:300
 msgid "Loading"
 msgstr ""
 
@@ -1514,7 +1514,7 @@ msgstr ""
 msgid "Loading Search Console data"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:197
+#: includes/class-insightistic-admin.php:207
 msgid "Loading addon report"
 msgstr ""
 
@@ -1522,7 +1522,7 @@ msgstr ""
 msgid "Loading commerce data"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:196
+#: includes/class-insightistic-admin.php:206
 msgid "Loading data"
 msgstr ""
 
@@ -1567,7 +1567,7 @@ msgstr ""
 msgid "Monthly: %1$s / %2$s"
 msgstr ""
 
-#: templates/dashboard.php:292
+#: templates/dashboard.php:294
 msgid "Most-hit broken URLs"
 msgstr ""
 
@@ -1615,11 +1615,11 @@ msgstr ""
 msgid "No commerce data to analyse. Load Commerce data first."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:201
+#: includes/class-insightistic-admin.php:211
 msgid "No data for this metric"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:200
+#: includes/class-insightistic-admin.php:210
 msgid "No data found for the selected period."
 msgstr ""
 
@@ -1627,7 +1627,7 @@ msgstr ""
 msgid "No data found for this period."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:404
+#: includes/class-insightistic-admin.php:414
 msgid "No insight content to save."
 msgstr ""
 
@@ -1635,7 +1635,7 @@ msgstr ""
 msgid "No major anomaly detected"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:202
+#: includes/class-insightistic-admin.php:212
 msgid "No revenue tracked"
 msgstr ""
 
@@ -1643,7 +1643,7 @@ msgstr ""
 msgid "No traffic data to analyse. Load Traffic Insights data first."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:203
+#: includes/class-insightistic-admin.php:213
 msgid "No transactions tracked"
 msgstr ""
 
@@ -1728,7 +1728,7 @@ msgstr ""
 msgid "Open Search Console ↗"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:215
+#: includes/class-insightistic-admin.php:225
 #: includes/class-insightistic-do-next.php:236
 #: templates/dashboard.php:97
 msgid "Open Settings"
@@ -1889,11 +1889,11 @@ msgstr ""
 msgid "Performance"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:225
+#: includes/class-insightistic-admin.php:235
 msgid "Please allow pop-ups to open the printable report."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:483
+#: includes/class-insightistic-admin.php:493
 msgid "Please paste your account key."
 msgstr ""
 
@@ -1901,11 +1901,11 @@ msgstr ""
 msgid "Preview Digest"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:387
+#: includes/class-insightistic-admin.php:397
 msgid "Preview is empty. Load GA4 data first so the digest has something to summarise."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:380
+#: includes/class-insightistic-admin.php:390
 msgid "Preview is not available in this version."
 msgstr ""
 
@@ -1913,7 +1913,7 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
-#: includes/class-insightistic-do-next.php:824
+#: includes/class-insightistic-do-next.php:823
 msgid "Priority %1$s of %2$s (impact × effort)"
 msgstr ""
 
@@ -1953,7 +1953,7 @@ msgstr ""
 msgid "Purely server-side  no script, no dependency on the tracker above, unaffected by ad-blockers. Records the request path, distinct referring domains, a hit count, and last-seen time for pages that 404. No IP address or user agent stored."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:226
+#: includes/class-insightistic-admin.php:236
 msgid "Re-run"
 msgstr ""
 
@@ -1977,6 +1977,10 @@ msgstr ""
 msgid "Recommendations"
 msgstr ""
 
+#: includes/class-insightistic-do-next.php:818
+msgid "Recommended actions, ranked by priority."
+msgstr ""
+
 #: includes/class-insightistic-email-automations.php:241
 msgid "Recommended next action"
 msgstr ""
@@ -1989,11 +1993,11 @@ msgstr ""
 msgid "Recompute Checks"
 msgstr ""
 
-#: templates/dashboard.php:294
+#: templates/dashboard.php:296
 msgid "Refresh"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:211
+#: includes/class-insightistic-admin.php:221
 #: templates/dashboard.php:116
 msgid "Refresh Data"
 msgstr ""
@@ -2030,7 +2034,7 @@ msgstr ""
 msgid "Response status code breakdown"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:214
+#: includes/class-insightistic-admin.php:224
 msgid "Retry"
 msgstr ""
 
@@ -2040,7 +2044,7 @@ msgstr ""
 
 #: includes/class-insightistic-addons.php:94
 #: includes/class-insightistic-addons.php:227
-#: includes/class-insightistic-admin.php:204
+#: includes/class-insightistic-admin.php:214
 #: includes/class-insightistic-do-next.php:399
 #: includes/class-insightistic-email-automations.php:422
 #: includes/class-insightistic-ga.php:981
@@ -2079,7 +2083,7 @@ msgstr[1] ""
 msgid "Rotated less than an hour ago"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:209
+#: includes/class-insightistic-admin.php:219
 msgid "Run PageSpeed Test"
 msgstr ""
 
@@ -2103,7 +2107,7 @@ msgstr ""
 msgid "Run your first Speed Test"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:210
+#: includes/class-insightistic-admin.php:220
 msgid "Running test"
 msgstr ""
 
@@ -2133,7 +2137,7 @@ msgstr ""
 msgid "Save settings first, then verify the connection."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:227
+#: includes/class-insightistic-admin.php:237
 msgid "Save snapshot"
 msgstr ""
 
@@ -2142,7 +2146,7 @@ msgstr ""
 msgid "Save your settings first, then test the connection."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:233
+#: includes/class-insightistic-admin.php:243
 msgid "Saving"
 msgstr ""
 
@@ -2243,7 +2247,7 @@ msgstr ""
 msgid "Send branded growth digests with KPIs, top channels, top pages, content winners, and action recommendations."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:234
+#: includes/class-insightistic-admin.php:244
 msgid "Sending"
 msgstr ""
 
@@ -2251,7 +2255,7 @@ msgstr ""
 msgid "Sent by Insightistic Email Automations"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:243
+#: includes/class-insightistic-admin.php:253
 msgid "Server returned an error"
 msgstr ""
 
@@ -2276,7 +2280,7 @@ msgid "Service account used for GSC:"
 msgstr ""
 
 #: includes/class-insightistic-addons.php:91
-#: includes/class-insightistic-admin.php:205
+#: includes/class-insightistic-admin.php:215
 #: includes/class-insightistic-do-next.php:400
 #: includes/class-insightistic-email-automations.php:419
 #: includes/class-insightistic-ga.php:979
@@ -2299,15 +2303,15 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:673
+#: includes/class-insightistic-admin.php:683
 msgid "Settings imported. Secret keys were intentionally skipped."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:780
+#: includes/class-insightistic-admin.php:790
 msgid "Settings saved successfully."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:235
+#: includes/class-insightistic-admin.php:245
 msgid "Settings saved."
 msgstr ""
 
@@ -2328,7 +2332,7 @@ msgstr ""
 msgid "Severity"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:229
+#: includes/class-insightistic-admin.php:239
 msgid "Snapshot saved"
 msgstr ""
 
@@ -2340,7 +2344,7 @@ msgstr ""
 msgid "Snoozed for 7 days."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:199
+#: includes/class-insightistic-admin.php:209
 msgid "Something went wrong. Please try again."
 msgstr ""
 
@@ -2392,7 +2396,7 @@ msgstr ""
 msgid "Sync now"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:553
+#: includes/class-insightistic-admin.php:563
 msgid "Sync started in the background."
 msgstr ""
 
@@ -2435,11 +2439,11 @@ msgstr ""
 msgid "Test any page in seconds"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:341
+#: includes/class-insightistic-admin.php:351
 msgid "Test digest sent successfully."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:236
+#: includes/class-insightistic-admin.php:246
 msgid "Test digest sent."
 msgstr ""
 
@@ -2479,7 +2483,7 @@ msgstr ""
 msgid "The private key is not valid. Please check the format."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:438
+#: includes/class-insightistic-admin.php:448
 msgid "The report could not be prepared. Please try again."
 msgstr ""
 
@@ -2657,7 +2661,7 @@ msgstr ""
 msgid "Unknown queue item."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:216
+#: includes/class-insightistic-admin.php:226
 msgid "Updated"
 msgstr ""
 
@@ -2767,7 +2771,7 @@ msgstr ""
 msgid "WooCommerce not detected"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:338
+#: includes/class-insightistic-admin.php:348
 msgid "WordPress could not send the email. Check your mail configuration."
 msgstr ""
 
@@ -2782,16 +2786,16 @@ msgstr ""
 msgid "WordPressistic"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:584
 #: includes/class-insightistic-admin.php:594
 #: includes/class-insightistic-admin.php:604
 #: includes/class-insightistic-admin.php:614
-#: includes/class-insightistic-admin.php:643
+#: includes/class-insightistic-admin.php:624
 #: includes/class-insightistic-admin.php:653
+#: includes/class-insightistic-admin.php:663
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:240
+#: includes/class-insightistic-admin.php:250
 msgid "You have unsaved changes. The test digest will send to the previously saved address:"
 msgstr ""
 
@@ -2816,19 +2820,15 @@ msgstr ""
 msgid "Your free Insightistic account is connected — Traffic Insights already works with no setup here. The fields below are only for people who'd rather use their own Cloudflare API token instead of their account."
 msgstr ""
 
-#: includes/class-insightistic-do-next.php:818
-msgid "Your highest-leverage actions, ranked by impact × effort."
-msgstr ""
-
 #: templates/license.php:256
 msgid "Your monthly AI credits are finished. Need more credits? Get extra credits now."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:629
+#: includes/class-insightistic-admin.php:639
 msgid "Your session expired before the form was submitted. Please try again."
 msgstr ""
 
-#: includes/class-insightistic-admin.php:242
+#: includes/class-insightistic-admin.php:252
 msgid "Your session expired. Hard-refresh the page (Ctrl+Shift+R / Cmd+Shift+R) and try again."
 msgstr ""
 
@@ -2909,15 +2909,15 @@ msgstr ""
 msgid "credits remaining"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:223
+#: includes/class-insightistic-admin.php:233
 msgid "days ago"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:207
+#: includes/class-insightistic-admin.php:217
 msgid "decrease"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:222
+#: includes/class-insightistic-admin.php:232
 msgid "hours ago"
 msgstr ""
 
@@ -2929,11 +2929,11 @@ msgstr ""
 msgid "in period"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:206
+#: includes/class-insightistic-admin.php:216
 msgid "increase"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:218
+#: includes/class-insightistic-admin.php:228
 msgid "just now"
 msgstr ""
 
@@ -2941,7 +2941,7 @@ msgstr ""
 msgid "latest paid orders"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:220
+#: includes/class-insightistic-admin.php:230
 msgid "min ago"
 msgstr ""
 
@@ -2974,7 +2974,7 @@ msgstr ""
 msgid "this site"
 msgstr ""
 
-#: includes/class-insightistic-admin.php:208
+#: includes/class-insightistic-admin.php:218
 msgid "vs last period"
 msgstr ""
 

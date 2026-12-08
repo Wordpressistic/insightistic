@@ -156,6 +156,16 @@ class Insightistic_Admin {
 			INSIGHTISTIC_VERSION
 		);
 
+		// The action queue has its own cache key, independent of the shared admin bundle.
+		if ( 'toplevel_page_insightistic' === $hook ) {
+			wp_enqueue_style(
+				'insightistic-dashboard-actions',
+				INSIGHTISTIC_URL . 'assets/css/dashboard-actions.css',
+				array( 'insightistic-admin' ),
+				INSIGHTISTIC_VERSION
+			);
+		}
+
 		wp_enqueue_script(
 			'insightistic-admin',
 			INSIGHTISTIC_URL . $js_file,

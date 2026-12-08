@@ -156,7 +156,7 @@ class Insightistic_Do_Next {
 				get_option( 'insightistic_pagespeed_default_url', home_url( '/' ) ),
 			)
 		);
-		return 'insightistic_do_next_' . md5( $fingerprint );
+		return 'insightistic_do_next_v2_' . md5( $fingerprint );
 	}
 
 	/**
@@ -282,7 +282,7 @@ class Insightistic_Do_Next {
 					'why'           => __( 'No cached Search Console data yet. Load it once and the SEO Opportunity Finder starts scoring your queries.', 'insightistic' ),
 					'impact'        => 3,
 					'effort'        => 1,
-					'action_url'    => admin_url( 'admin.php?page=insightistic' ),
+					'action_url'    => admin_url( 'admin.php?page=insightistic&insightistic_tab=search-console' ),
 					'action_label'  => __( 'Open Search Console tab', 'insightistic' ),
 					'explain_url'   => admin_url( 'admin.php?page=insightistic-addons' ),
 					'explain_label' => __( 'About the SEO finder', 'insightistic' ),
@@ -370,7 +370,7 @@ class Insightistic_Do_Next {
 					'why'           => sprintf( __( 'Your site appears for %1$s searches but only %2$s%% click through (average position #%3$s). A sharper title and meta description can win those clicks.', 'insightistic' ), number_format_i18n( $row['impressions'] ), $row['ctr'], $row['position'] ),
 					'impact'        => min( 5, $impact ),
 					'effort'        => 2,
-					'action_url'    => admin_url( 'admin.php?page=insightistic' ),
+					'action_url'    => admin_url( 'admin.php?page=insightistic&insightistic_tab=search-console' ),
 					'action_label'  => __( 'Open Search Console tab', 'insightistic' ),
 					'explain_url'   => admin_url( 'admin.php?page=insightistic-addons' ),
 					'explain_label' => __( 'Why this matters', 'insightistic' ),
@@ -812,31 +812,30 @@ class Insightistic_Do_Next {
 		}
 		?>
 		<!-- ================================================== DO THIS NEXT QUEUE -->
-		<div class="isp-dtn" id="isp-do-next">
+		<section class="isp-dtn" id="isp-do-next" aria-labelledby="isp-do-next-title">
 			<div class="isp-section-header">
-				<h2 class="isp-section-title"><?php esc_html_e( 'Do this next', 'insightistic' ); ?></h2>
-				<span class="isp-detail-card-sub"><?php esc_html_e( 'Your highest-leverage actions, ranked by impact × effort.', 'insightistic' ); ?></span>
+				<h2 class="isp-section-title" id="isp-do-next-title"><?php esc_html_e( 'Do this next', 'insightistic' ); ?></h2>
+				<p class="isp-dtn-subtitle"><?php esc_html_e( 'Recommended actions, ranked by priority.', 'insightistic' ); ?></p>
 			</div>
-			<div class="isp-detail-card isp-dtn-card">
-				<div class="isp-dtn-list">
-					<?php foreach ( $items as $item ) : ?>
-						<div class="isp-dtn-item" data-item-id="<?php echo esc_attr( $item['id'] ); ?>">
-							<span class="isp-dtn-score" title="<?php echo esc_attr( sprintf( /* translators: 1: priority score, 2: maximum score */ __( 'Priority %1$s of %2$s (impact × effort)', 'insightistic' ), $item['score'], 25 ) ); ?>"><?php echo esc_html( (string) $item['score'] ); ?></span>
-							<div class="isp-dtn-body">
-								<strong><?php echo esc_html( $item['title'] ); ?></strong>
-								<span class="isp-dtn-source"><?php echo esc_html( $item['source_label'] ); ?></span>
-								<span class="isp-dtn-why"><?php echo esc_html( $item['why'] ); ?></span>
-							</div>
-							<div class="isp-dtn-actions">
-								<a href="<?php echo esc_url( $item['action_url'] ); ?>" class="isp-btn isp-btn-primary isp-dtn-action"><?php echo esc_html( $item['action_label'] ); ?></a>
-								<a href="<?php echo esc_url( $item['explain_url'] ); ?>" class="isp-link-btn"><?php echo esc_html( $item['explain_label'] ); ?></a>
-								<button type="button" class="isp-link-btn isp-dtn-snooze" data-item-id="<?php echo esc_attr( $item['id'] ); ?>"><?php esc_html_e( 'Snooze 7 days', 'insightistic' ); ?></button>
-							</div>
+			<ul class="isp-dtn-list">
+				<?php foreach ( $items as $item ) : ?>
+					<li class="isp-dtn-item" data-item-id="<?php echo esc_attr( $item['id'] ); ?>">
+						<span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: 1: priority score, 2: maximum score */ __( 'Priority %1$s of %2$s (impact × effort)', 'insightistic' ), $item['score'], 25 ) ); ?></span>
+						<span class="isp-dtn-score" aria-hidden="true"><?php echo esc_html( (string) $item['score'] ); ?></span>
+						<div class="isp-dtn-body">
+							<h3><?php echo esc_html( $item['title'] ); ?></h3>
+							<span class="isp-dtn-source"><?php echo esc_html( $item['source_label'] ); ?></span>
+							<p class="isp-dtn-why"><?php echo esc_html( $item['why'] ); ?></p>
 						</div>
-					<?php endforeach; ?>
-				</div>
-			</div>
-		</div>
+						<div class="isp-dtn-actions">
+							<a href="<?php echo esc_url( $item['action_url'] ); ?>" class="isp-btn isp-btn-primary isp-dtn-action"><?php echo esc_html( $item['action_label'] ); ?></a>
+							<a href="<?php echo esc_url( $item['explain_url'] ); ?>" class="isp-link-btn"><?php echo esc_html( $item['explain_label'] ); ?></a>
+							<button type="button" class="isp-link-btn isp-dtn-snooze" data-item-id="<?php echo esc_attr( $item['id'] ); ?>"><?php esc_html_e( 'Snooze 7 days', 'insightistic' ); ?></button>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
 		<?php
 	}
 }

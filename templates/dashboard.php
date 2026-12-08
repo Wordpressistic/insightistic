@@ -283,6 +283,8 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 			</div>
 		</div>
 
+		<?php endif; ?>
+
 		<!-- 404 & BROKEN LINK MONITOR -->
 		<div class="isp-section-header">
 			<h2 class="isp-section-title"><?php esc_html_e( '404 & Broken Link Monitor', 'insightistic' ); ?></h2>
@@ -297,8 +299,6 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 			</div>
 			<div id="isp-404-table"><p class="isp-no-data"><?php esc_html_e( 'Loading', 'insightistic' ); ?></p></div>
 		</div>
-
-		<?php endif; ?>
 	</div><!-- /#isp-dash-overview -->
 
 	<!-- ========================================= TAB: SEARCH CONSOLE -->

@@ -145,7 +145,11 @@ class Insightistic_Sync {
 		$settings = self::settings();
 
 		if ( ! empty( $settings['sync_site_health'] ) ) {
-			Insightistic_Saas_Client::request( 'POST', '/api/connector/v1/site-health', $this->site_health_payload(), true );
+			$res = Insightistic_Saas_Client::request( 'POST', '/api/connector/v1/site-health', $this->site_health_payload(), true );
+			if ( ! $res['ok'] ) {
+				$this->log( 'Site health failed: ' . $res['error'], 'error' );
+				return;
+			}
 		}
 
 		if ( ! empty( $settings['sync_orders'] ) && $this->woo_active() ) {
@@ -343,9 +347,10 @@ class Insightistic_Sync {
 
 		$orders = wc_get_orders(
 			array(
+				'type'    => 'shop_order',
 				'limit'   => self::ORDERS_PER,
 				'page'    => $page,
-				'orderby' => 'date',
+				'orderby' => 'ID',
 				'order'   => 'ASC',
 				'return'  => 'objects',
 			)
@@ -356,12 +361,33 @@ class Insightistic_Sync {
 			return;
 		}
 
-		$payload = array( 'orders' => array_map( array( $this, 'map_order' ), $orders ) );
+		$sales = array_values(
+			array_filter(
+				$orders,
+				static function ( $order ) {
+					return $order instanceof WC_Order && 'shop_order' === $order->get_type();
+				}
+			)
+		);
+		if ( empty( $sales ) ) {
+			if ( count( $orders ) < self::ORDERS_PER ) {
+				$this->advance_after_orders();
+			} else {
+				$this->enqueue( 'insightistic_sync_orders', array( 'page' => $page + 1 ) );
+			}
+			return;
+		}
+
+		$payload = array( 'orders' => array_map( array( $this, 'map_order' ), $sales ) );
 		$res     = Insightistic_Saas_Client::request( 'POST', '/api/connector/v1/orders/bulk', $payload, true );
 		$this->log(
-			sprintf( 'Orders page %d: %s (%d sent)', $page, $res['ok'] ? 'ok' : 'failed: ' . $res['error'], count( $orders ) ),
+			sprintf( 'Orders page %d: %s (%d sent)', $page, $res['ok'] ? 'ok' : 'failed: ' . $res['error'], count( $sales ) ),
 			$res['ok'] ? 'info' : 'error'
 		);
+
+		if ( ! $res['ok'] ) {
+			return;
+		}
 
 		if ( count( $orders ) < self::ORDERS_PER ) {
 			$this->advance_after_orders();
@@ -405,6 +431,10 @@ class Insightistic_Sync {
 			$res['ok'] ? 'info' : 'error'
 		);
 
+		if ( ! $res['ok'] ) {
+			return;
+		}
+
 		if ( count( $products ) < self::PRODUCTS_PER ) {
 			$this->advance_after_products();
 		} else {
@@ -441,6 +471,10 @@ class Insightistic_Sync {
 			sprintf( 'Customers page %d: %s (%d sent)', $page, $res['ok'] ? 'ok' : 'failed: ' . $res['error'], count( $users ) ),
 			$res['ok'] ? 'info' : 'error'
 		);
+
+		if ( ! $res['ok'] ) {
+			return;
+		}
 
 		if ( count( $users ) < self::CUSTOMERS_PER ) {
 			$this->finish();
@@ -503,7 +537,7 @@ class Insightistic_Sync {
 			);
 		}
 
-		return array(
+		$row = array(
 			'external_order_id'  => $order->get_id(),
 			'order_number'       => $order->get_order_number(),
 			'customer_id'        => $order->get_customer_id(),
@@ -516,10 +550,16 @@ class Insightistic_Sync {
 			'discount_total'     => (float) $order->get_total_discount(),
 			'refund_total'       => (float) $order->get_total_refunded(),
 			'payment_method'     => $order->get_payment_method_title(),
-			'created_at_store'   => $order->get_date_created() ? $order->get_date_created()->date( 'c' ) : null,
-			'completed_at_store' => $order->get_date_completed() ? $order->get_date_completed()->date( 'c' ) : null,
+			'created_at_store'   => $order->get_date_created() ? gmdate( DATE_ATOM, $order->get_date_created()->getTimestamp() ) : null,
+			'completed_at_store' => $order->get_date_completed() ? gmdate( DATE_ATOM, $order->get_date_completed()->getTimestamp() ) : null,
 			'items'              => $items,
 		);
+		// If this store has no payment timestamp, leave the receiver's known evidence intact.
+		$paid = $order->get_date_paid();
+		if ( $paid ) {
+			$row['paid_at_store'] = gmdate( DATE_ATOM, $paid->getTimestamp() );
+		}
+		return $row;
 	}
 
 	/**

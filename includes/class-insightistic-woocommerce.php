@@ -60,7 +60,8 @@ class Insightistic_Woocommerce {
 		$days  = min( max( $days, 1 ), self::MAX_DAYS );
 		$force = ! empty( $_POST['force'] );
 
-		$data = $this->get_dashboard_data( $days, $force );
+		$currency = isset( $_POST['currency'] ) ? sanitize_key( wp_unslash( $_POST['currency'] ) ) : '';
+		$data     = $this->get_dashboard_data( $days, $force, $currency );
 		if ( is_wp_error( $data ) ) {
 			wp_send_json_error( $data->get_error_message() );
 		}
@@ -128,16 +129,20 @@ class Insightistic_Woocommerce {
 	 * Build the cached dashboard payload (15-minute TTL).
 	 *
 	 * @param int  $days  Window size in days.
-	 * @param bool $force Bypass the cache.
+	 * @param bool   $force Bypass the cache.
+	 * @param string $currency Requested reporting currency, or empty for the store currency.
 	 * @return array|WP_Error
 	 */
-	public function get_dashboard_data( $days = 28, $force = false ) {
+	public function get_dashboard_data( $days = 28, $force = false, $currency = '' ) {
 		if ( ! function_exists( 'wc_get_orders' ) ) {
 			return new WP_Error( 'insightistic_woo_missing', __( 'WooCommerce is not installed.', 'insightistic' ) );
 		}
 
 		$days      = min( max( intval( $days ), 1 ), self::MAX_DAYS );
-		$cache_key = 'insightistic_woo_' . $days;
+		$store     = strtoupper( get_woocommerce_currency() );
+		$store     = preg_match( '/^[A-Z][A-Z0-9]{1,7}$/D', $store ) ? $store : 'USD';
+		$currency  = strtoupper( $currency );
+		$cache_key = 'insightistic_woo_v2_' . $days . '_' . md5( $store . ':' . $currency . ':' . wp_timezone_string() . ':' . wp_date( 'Y-m-d' ) );
 
 		if ( ! $force ) {
 			$cached = get_transient( $cache_key );
@@ -146,25 +151,34 @@ class Insightistic_Woocommerce {
 			}
 		}
 
-		$now        = current_time( 'timestamp' );
-		$start      = gmdate( 'Y-m-d 00:00:00', strtotime( "-{$days} days", $now ) );
-		$end        = gmdate( 'Y-m-d 23:59:59', $now );
-		$prev_start = gmdate( 'Y-m-d 00:00:00', strtotime( '-' . ( $days * 2 ) . ' days', $now ) );
-		$prev_end   = gmdate( 'Y-m-d 23:59:59', strtotime( '-' . ( $days + 1 ) . ' days', $now ) );
-
-		$current  = $this->collect_window( $start, $end );
-		$previous = $this->collect_window( $prev_start, $prev_end );
+		$today        = current_datetime()->setTime( 0, 0, 0 );
+		$start        = $today->modify( '-' . ( $days - 1 ) . ' days' );
+		$end          = $today->modify( '+1 day' );
+		$prev_start   = $start->modify( "-{$days} days" );
+		$current_raw  = $this->query_window( $start, $end );
+		$previous_raw = $this->query_window( $prev_start, $start );
+		$currencies   = array_values( array_unique( array_merge( array( $store ), array_keys( $current_raw ), array_keys( $previous_raw ) ) ) );
+		if ( ! in_array( $currency, $currencies, true ) ) {
+			$currency = $store;
+		}
+		$empty    = array(
+			'orders'  => array(),
+			'refunds' => array(),
+		);
+		$current  = $this->collect_window( $current_raw[ $currency ] ?? $empty );
+		$previous = $this->collect_window( $previous_raw[ $currency ] ?? $empty );
 
 		$result = array(
 			'period'          => array(
 				'days'     => $days,
-				'start'    => $start,
-				'end'      => $end,
-				'currency' => get_woocommerce_currency(),
-				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ),
+				'start'    => $start->format( 'Y-m-d H:i:s' ),
+				'end'      => $end->modify( '-1 second' )->format( 'Y-m-d H:i:s' ),
+				'currency' => $currency,
+				'symbol'   => html_entity_decode( get_woocommerce_currency_symbol( $currency ), ENT_QUOTES, 'UTF-8' ),
 			),
+			'currencies'      => $currencies,
 			'overview'        => $this->build_overview( $current, $previous ),
-			'timeline'        => $this->build_timeline( $current['orders'], $days ),
+			'timeline'        => $this->build_timeline( $current['orders'], $days, $today ),
 			'order_status'    => $this->build_order_status_breakdown( $current['orders'] ),
 			'top_products'    => $this->build_top_products( $current['line_items'] ),
 			'top_categories'  => $this->build_top_categories( $current['line_items'] ),
@@ -173,9 +187,9 @@ class Insightistic_Woocommerce {
 			'geography'       => $this->build_geography( $current['orders'] ),
 			'payment_methods' => $this->build_payment_methods( $current['orders'] ),
 			'coupons'         => $this->build_coupons( $current['orders'] ),
-			'refunds'         => $this->build_refunds( $current['orders'], $current['refunds'] ),
+			'refunds'         => $this->build_refunds( $current['refunds'] ),
 			'low_stock'       => $this->build_low_stock(),
-			'structured_data' => $this->build_structured_data( $current, $previous ),
+			'structured_data' => $this->build_structured_data( $current, $previous, $currency ),
 			'cached_at'       => time(),
 		);
 
@@ -190,20 +204,21 @@ class Insightistic_Woocommerce {
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Pull all order objects + line items + refunds for a date window.
+	 * Query orders and dated refunds and group them by the original order currency.
 	 *
-	 * @param string $start MySQL datetime.
-	 * @param string $end   MySQL datetime.
+	 * @param DateTimeImmutable $start Inclusive local start.
+	 * @param DateTimeImmutable $end   Exclusive local end.
 	 * @return array
 	 */
-	private function collect_window( $start, $end ) {
+	private function query_window( $start, $end ) {
+		$range         = $start->getTimestamp() . '...' . ( $end->getTimestamp() - 1 );
 		$paid_statuses = array_filter(
 			array_keys( wc_get_order_statuses() ),
 			static function ( $status ) {
 				// Default countable statuses for revenue reporting.
 				return in_array(
 					$status,
-					array( 'wc-processing', 'wc-completed', 'wc-on-hold' ),
+					array( 'wc-processing', 'wc-completed', 'wc-on-hold', 'wc-refunded' ),
 					true
 				);
 			}
@@ -213,7 +228,7 @@ class Insightistic_Woocommerce {
 			array(
 				'limit'        => -1,
 				'status'       => $paid_statuses,
-				'date_created' => $start . '...' . $end,
+				'date_created' => $range,
 				'orderby'      => 'date',
 				'order'        => 'DESC',
 				'return'       => 'objects',
@@ -225,10 +240,44 @@ class Insightistic_Woocommerce {
 			array(
 				'limit'        => -1,
 				'type'         => 'shop_order_refund',
-				'date_created' => $start . '...' . $end,
+				'date_created' => $range,
 				'return'       => 'objects',
 			)
 		);
+
+		$groups = array();
+		$known  = array();
+		foreach ( $orders as $order ) {
+			if ( ! $order instanceof WC_Order ) {
+				continue;
+			}
+			$currency                  = strtoupper( $order->get_currency() );
+			$known[ $order->get_id() ] = $order;
+			if ( preg_match( '/^[A-Z][A-Z0-9]{1,7}$/D', $currency ) ) {
+				$groups[ $currency ]['orders'][] = $order;
+			}
+		}
+		foreach ( $refunds_query as $refund ) {
+			if ( ! $refund instanceof WC_Order_Refund ) {
+				continue;
+			}
+			$id = $refund->get_parent_id();
+			if ( ! array_key_exists( $id, $known ) ) {
+				$known[ $id ] = wc_get_order( $id );
+			}
+			$parent   = $known[ $id ];
+			$currency = $parent instanceof WC_Order ? strtoupper( $parent->get_currency() ) : '';
+			if ( preg_match( '/^[A-Z][A-Z0-9]{1,7}$/D', $currency ) ) {
+				$groups[ $currency ]['refunds'][] = $refund;
+			}
+		}
+		return $groups;
+	}
+
+	/** Aggregate one currency only. */
+	private function collect_window( $group ) {
+		$orders        = $group['orders'] ?? array();
+		$refunds_query = $group['refunds'] ?? array();
 
 		$gross      = 0.0;
 		$discount   = 0.0;
@@ -271,7 +320,7 @@ class Insightistic_Woocommerce {
 
 		$refund_total = 0.0;
 		foreach ( $refunds_query as $refund ) {
-			$refund_total += (float) $refund->get_total();
+			$refund_total += abs( (float) $refund->get_total() );
 		}
 
 		return array(
@@ -367,14 +416,14 @@ class Insightistic_Woocommerce {
 		);
 	}
 
-	private function build_timeline( $orders, $days ) {
+	private function build_timeline( $orders, $days, $today ) {
 		$labels      = array();
 		$revenue     = array();
 		$order_count = array();
 		$buckets     = array();
 		// Pre-fill all days so the chart has zero entries for empty days.
 		for ( $i = $days - 1; $i >= 0; $i-- ) {
-			$key             = gmdate( 'Y-m-d', strtotime( "-{$i} days", current_time( 'timestamp' ) ) );
+			$key             = $today->modify( "-{$i} days" )->format( 'Y-m-d' );
 			$buckets[ $key ] = array(
 				'rev'    => 0.0,
 				'orders' => 0,
@@ -386,7 +435,7 @@ class Insightistic_Woocommerce {
 			if ( ! $date_created ) {
 				continue;
 			}
-			$key = $date_created->date( 'Y-m-d' );
+			$key = wp_date( 'Y-m-d', $date_created->getTimestamp() );
 			if ( ! isset( $buckets[ $key ] ) ) {
 				continue;
 			}
@@ -533,7 +582,7 @@ class Insightistic_Woocommerce {
 				'status_label' => wc_get_order_status_name( $order->get_status() ),
 				'total'        => round( (float) $order->get_total(), 2 ),
 				'customer'     => trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ) ?: $order->get_billing_email(),
-				'created'      => $date ? $date->date( 'Y-m-d H:i' ) : '',
+				'created'      => $date ? wp_date( 'Y-m-d H:i', $date->getTimestamp() ) : '',
 				'item_count'   => count( $order->get_items() ),
 				'edit_url'     => admin_url( 'post.php?post=' . $order->get_id() . '&action=edit' ),
 			);
@@ -650,7 +699,7 @@ class Insightistic_Woocommerce {
 		return array_slice( $out, 0, 8 );
 	}
 
-	private function build_refunds( $orders, $refunds ) {
+	private function build_refunds( $refunds ) {
 		$count   = count( $refunds );
 		$amount  = 0.0;
 		$reasons = array();
@@ -742,9 +791,9 @@ class Insightistic_Woocommerce {
 	/**
 	 * Compact payload sent to the AI provider so the prompt stays small.
 	 */
-	private function build_structured_data( $current, $previous ) {
+	private function build_structured_data( $current, $previous, $currency ) {
 		return array(
-			'currency'       => get_woocommerce_currency(),
+			'currency'       => $currency,
 			'gross_revenue'  => round( $current['gross'], 2 ),
 			'net_revenue'    => round( $current['gross'] - $current['refund_total'], 2 ),
 			'orders'         => $current['order_count'],

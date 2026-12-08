@@ -4,7 +4,7 @@ Tags: analytics, search console, pagespeed, ga4, woocommerce
 Requires at least: 5.6
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 4.7.4
+Stable tag: 4.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -281,6 +281,11 @@ This plugin contacts external services only after you save credentials or explic
 Disconnecting on the Insightistic > Account screen stops all calls to Insightistic.
 
 == Changelog ==
+
+= 4.8.0 (2026-12-08) =
+* Corrected WooCommerce gross and net revenue for fully refunded orders.
+* Added a reporting currency selector so totals, charts, and Commerce AI never combine currencies.
+* Failed sync pages no longer mark the WooCommerce import complete.
 
 = 4.7.4 (2026-11-22) =
 

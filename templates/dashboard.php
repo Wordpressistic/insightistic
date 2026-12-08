@@ -51,19 +51,6 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 
 	<?php Insightistic_Do_Next::render_section(); ?>
 
-	<?php if ( ! $insightistic_property_id ) : ?>
-	<!-- ====================================================== SETUP NOTICE -->
-	<div class="isp-setup-notice">
-		<div class="isp-setup-icon"></div>
-		<div>
-			<h2><?php esc_html_e( 'Connect your Google Analytics 4 property', 'insightistic' ); ?></h2>
-			<p><?php esc_html_e( 'Go to Settings and enter your GA4 Property ID, Service Account Email, and Private Key to start seeing your analytics data.', 'insightistic' ); ?></p>
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=insightistic-settings' ) ); ?>" class="isp-btn isp-btn-primary">
-				<?php esc_html_e( 'Open Settings', 'insightistic' ); ?>
-			</a>
-		</div>
-	</div>
-	<?php else : ?>
 
 	<!-- ======================================================= DASHBOARD TABS -->
 	<div class="isp-dash-tabs">
@@ -99,6 +86,20 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 	<!-- ========================================= TAB: OVERVIEW (GA4) -->
 	<div class="isp-tab-content" id="isp-dash-overview">
 
+	<?php if ( ! $insightistic_property_id ) : ?>
+	<!-- ====================================================== SETUP NOTICE -->
+	<div class="isp-setup-notice">
+		<div class="isp-setup-icon"></div>
+		<div>
+			<h2><?php esc_html_e( 'Connect your Google Analytics 4 property', 'insightistic' ); ?></h2>
+			<p><?php esc_html_e( 'Go to Settings and enter your GA4 Property ID, Service Account Email, and Private Key to start seeing your analytics data.', 'insightistic' ); ?></p>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=insightistic-settings' ) ); ?>" class="isp-btn isp-btn-primary">
+				<?php esc_html_e( 'Open Settings', 'insightistic' ); ?>
+			</a>
+		</div>
+	</div>
+	<?php else : ?>
+
 		<!-- TOOLBAR -->
 		<div class="isp-toolbar">
 			<div class="isp-toolbar-left">
@@ -124,7 +125,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 		</div>
 
 		<!-- AI INSIGHTS: kept directly below the action row so the result is
-		     visible before the metric cards rather than at the bottom of the page. -->
+			visible before the metric cards rather than at the bottom of the page. -->
 		<div id="isp-ai-insights" class="isp-ai-container" data-ai-context="overview" style="display:none;"></div>
 
 		<!-- ROW 1 STAT CARDS: Sessions, Visitors, Pageviews, Avg Duration -->
@@ -297,6 +298,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 			<div id="isp-404-table"><p class="isp-no-data"><?php esc_html_e( 'Loading', 'insightistic' ); ?></p></div>
 		</div>
 
+		<?php endif; ?>
 	</div><!-- /#isp-dash-overview -->
 
 	<!-- ========================================= TAB: SEARCH CONSOLE -->
@@ -685,6 +687,10 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 					<option value="90"><?php esc_html_e( 'Last 90 days', 'insightistic' ); ?></option>
 					<option value="180"><?php esc_html_e( 'Last 6 months', 'insightistic' ); ?></option>
 				</select>
+				<div id="isp-woo-currency-filter" class="isp-currency-filter" style="display:none;">
+					<label for="isp-woo-currency"><?php esc_html_e( 'Currency', 'insightistic' ); ?></label>
+					<select id="isp-woo-currency" class="isp-select"></select>
+				</div>
 				<button id="isp-load-woo" class="isp-btn isp-btn-primary" aria-live="polite">
 					<span class="isp-btn-icon"></span>
 					<span class="isp-btn-text"><?php esc_html_e( 'Load Commerce Data', 'insightistic' ); ?></span>
@@ -871,8 +877,6 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 		</div>
 
 	</div><!-- /#isp-dash-commerce -->
-	<?php endif; ?>
-
 	<?php endif; ?>
 
 	<!-- ============================================================ FOOTER -->

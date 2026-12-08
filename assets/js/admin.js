@@ -1157,10 +1157,17 @@
 		return '<span class="' + cls + '">' + sign + val + '% ' + insightisticPro.i18n.vsLastPeriod + '</span>';
 	}
 
+	var wooRequest = 0;
+
 	function loadWoo( force ) {
 		var $btn = $( '#isp-load-woo' );
 		var days = $( '#isp-woo-date-range' ).val() || '28';
 
+		var seq = ++wooRequest;
+		var currency = $( '#isp-woo-currency' ).val() || '';
+		currentWooData = null;
+		lastWooAIHtml = '';
+		$( '#isp-woo-ai-analyze, #isp-woo-cache' ).hide();
 		spinnerBtn( $btn, insightisticPro.i18n.loading );
 		destroyWooCharts();
 		$( '#isp-woo-cards, #isp-woo-charts, #isp-woo-prod-cards, #isp-woo-cust-cards, #isp-woo-geo-cards, #isp-woo-ops-cards, #isp-woo-ai-insights' ).hide();
@@ -1173,10 +1180,12 @@
 			data   : {
 				action: 'insightistic_get_woo_data',
 				days: days,
+				currency: currency,
 				force: force ? 1 : 0,
 				nonce: insightisticPro.nonce
 			},
 			success: function ( res ) {
+				if ( seq !== wooRequest ) return;
 				if ( res && res.success ) {
 					currentWooData = res.data;
 					dataLoaded.woo = true;
@@ -1193,17 +1202,27 @@
 				}
 			},
 			error: function ( jqXHR, textStatus ) {
+				if ( seq !== wooRequest ) return;
 				$( '#isp-woo-loading' ).empty().append(
 					errorBox( diagnoseAjaxError( jqXHR, textStatus ), null, function () { loadWoo( true ); }, 'ga4' )
 				);
 			},
-			complete: function () { resetBtn( $btn, '', insightisticPro.i18n.loadCommerce || 'Load Commerce Data' ); }
+			complete: function () {
+				if ( seq === wooRequest ) resetBtn( $btn, '', insightisticPro.i18n.loadCommerce || 'Load Commerce Data' );
+			}
 		} );
 	}
 
 	function renderWoo( data ) {
 		$( '#isp-woo-loading' ).hide();
-		var sym = ( data.period && data.period.symbol ) || '$';
+		var currency = data.period.currency;
+		var sym = currency + ' ';
+		var $currency = $( '#isp-woo-currency' ).empty();
+		( data.currencies || [ currency ] ).forEach( function ( code ) {
+			$currency.append( $( '<option>' ).val( code ).text( code ) );
+		} );
+		$currency.val( currency );
+		$( '#isp-woo-currency-filter' ).css( 'display', 'inline-flex' );
 
 		// KPI cards.
 		if ( data.overview ) {
@@ -1470,6 +1489,7 @@
 		var $btn   = $( '#isp-woo-ai-analyze' );
 		var $panel = $( '#isp-woo-ai-insights' );
 		var orig   = $btn.html();
+		var snapshot = currentWooData;
 		$btn.prop( 'disabled', true ).html( '<span class="isp-inline-spinner"></span> ' + escHtml( insightisticPro.i18n.analyzing ) );
 		$panel.html( aiHeaderHtml() ).show();
 		$.ajax( {
@@ -1477,10 +1497,11 @@
 			data: {
 				action: 'insightistic_woo_ai_analyze',
 				data: JSON.stringify( currentWooData.structured_data ),
-				days: $( '#isp-woo-date-range' ).val() || '28',
+				days: snapshot.period.days,
 				nonce: insightisticPro.nonce
 			},
 			success: function ( res ) {
+				if ( snapshot !== currentWooData ) return;
 				if ( res && res.success ) {
 					lastWooAIHtml = res.data.html;
 					$panel.html( res.data.html + aiFooterToolbar() );
@@ -1492,6 +1513,7 @@
 				}
 			},
 			error: function ( jqXHR, textStatus ) {
+				if ( snapshot !== currentWooData ) return;
 				$panel.html( '<div class="isp-notice isp-notice-error" style="margin:16px;">' + escHtml( diagnoseAjaxError( jqXHR, textStatus ) ) + '</div>' );
 			},
 			complete: function () { $btn.prop( 'disabled', false ).html( orig ); }
@@ -2631,14 +2653,18 @@
 	$( function () {
 
 		// Dashboard page.
-		if ( $( '#isp-load-data' ).length ) {
+		if ( $( '#isp-dash-overview' ).length ) {
 			initDashTabs();
 			initCwvTabs();
 			initAIToolbar();
 
 			// Auto-load GA4 data on first paint.
-			loadData( true, false );
-			init404Monitor();
+			if ( $( '#isp-load-data' ).length ) {
+				loadData( true, false );
+			}
+			if ( $( '#isp-404-table' ).length ) {
+				init404Monitor();
+			}
 			initDoNext();
 
 			$( '#isp-load-data' ).on( 'click', function () { loadData( false, false ); } );
@@ -2648,6 +2674,7 @@
 			$( '#isp-load-gsc' ).on( 'click', function () { loadGSC( false ); } );
 			$( '#isp-run-pagespeed' ).on( 'click', function () { runPageSpeed( false ); } );
 			$( '#isp-load-woo' ).on( 'click', function () { loadWoo( false ); } );
+			$( '#isp-woo-currency' ).on( 'change', function () { loadWoo( false ); } );
 			$( '#isp-woo-ai-analyze' ).on( 'click', runWooAI );
 			$( '#isp-load-cf' ).on( 'click', function () { loadCloudflare( false ); } );
 			$( '#isp-cf-ai-analyze' ).on( 'click', runCfAI );

@@ -51,7 +51,7 @@ class Insightistic_Engagement {
 		add_action( 'wp_ajax_' . self::ACTION, array( $this, 'handle_track' ) );
 		add_action( 'wp_ajax_nopriv_' . self::ACTION, array( $this, 'handle_track' ) );
 
-		if ( get_option( 'insightistic_engagement_enabled' ) ) {
+		if ( get_option( 'insightistic_engagement_enabled' ) && $this->has_consent_api() ) {
 			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_tracking_script' ) );
 		}
 
@@ -218,6 +218,9 @@ class Insightistic_Engagement {
 	 * Measurement Protocol secret.
 	 */
 	public function enqueue_tracking_script() {
+		if ( ! $this->has_consent_api() ) {
+			return;
+		}
 		$measurement_id     = get_option( 'insightistic_measurement_id', '' );
 		$enc_secret         = get_option( 'insightistic_measurement_secret', '' );
 		$measurement_secret = $enc_secret ? Insightistic_Encryption::decrypt( $enc_secret ) : '';
@@ -235,7 +238,7 @@ class Insightistic_Engagement {
 		wp_enqueue_script(
 			'insightistic-tracking',
 			INSIGHTISTIC_URL . $script_file,
-			array(),
+			array( 'wp-consent-api' ),
 			INSIGHTISTIC_VERSION,
 			true
 		);
@@ -271,6 +274,9 @@ class Insightistic_Engagement {
 		if ( ! get_option( 'insightistic_engagement_enabled' ) ) {
 			wp_send_json_error( 'disabled', 403 );
 		}
+		if ( ! $this->visitor_has_opt_in_consent() ) {
+			wp_send_json_error( 'consent_required', 403 );
+		}
 
 		if ( ! $this->is_same_origin() ) {
 			wp_send_json_error( 'bad_origin', 403 );
@@ -282,8 +288,8 @@ class Insightistic_Engagement {
 
 		// This public collector deliberately does not hard-require a nonce: full
 		// page caching serves stale nonces to anonymous visitors. Abuse is
-		// instead bounded by the same-origin check, the per-IP rate limit, and
-		// the event allowlist above. Every value below is sanitised on read.
+		// bounded by the same-origin check, per-IP rate limit, and strict event
+		// parameter allowlists below.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$event = sanitize_key( wp_unslash( $_POST['event'] ?? '' ) );
 		if ( ! in_array( $event, self::ALLOWED_EVENTS, true ) ) {
@@ -299,12 +305,17 @@ class Insightistic_Engagement {
 
 		$client_id = sanitize_text_field( wp_unslash( $_POST['client_id'] ?? '' ) );
 		if ( ! preg_match( '/^[0-9]+\.[0-9]+$/', $client_id ) ) {
-			// Generate a stable-ish anonymous fallback if the cookie was unreadable.
+			// Generate a page-independent fallback only when the supplied ID is invalid.
 			$client_id = wp_rand( 1000000000, 9999999999 ) . '.' . time();
 		}
 
-		// Unslashed here; each field is sanitised inside sanitize_params().
-		$params = $this->sanitize_params( wp_unslash( $_POST['params'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON from this plugin's own admin JS; it is json_decode()d and each field is sanitized/validated before use, never echoed.
+		// Unslashed here; only event-specific, validated values are retained.
+		$params = $this->sanitize_params( wp_unslash( $_POST['params'] ?? '' ), $event ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON is decoded and restricted to a strict per-event allowlist before forwarding.
+		$origin = $this->get_site_origin();
+		if ( $origin ) {
+			// Never trust page_location supplied by the public browser request.
+			$params['page_location'] = $origin;
+		}
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$endpoint = add_query_arg(
@@ -339,12 +350,47 @@ class Insightistic_Engagement {
 	}
 
 	/**
+	 * Require an installed WP Consent API configured for opt-in. The API's
+	 * default when no consent type is configured is permissive, so it is not
+	 * sufficient by itself for this optional analytics tracker.
+	 *
+	 * @return bool
+	 */
+	private function has_consent_api() {
+		return function_exists( 'wp_get_consent_type' ) && function_exists( 'wp_has_consent' );
+	}
+
+	/**
+	 * Require explicit opt-in mode and a positive Statistics category choice.
+	 *
+	 * @return bool
+	 */
+	private function has_opt_in_consent() {
+		if ( ! $this->has_consent_api() ) {
+			return false;
+		}
+		$type = wp_get_consent_type();
+		return is_string( $type ) && false !== stripos( $type, 'optin' ) && false === stripos( $type, 'optout' );
+	}
+
+	/**
+	 * Require an explicit positive statistics choice, including on cached-page
+	 * collector requests where the API checks the visitor's consent cookie.
+	 *
+	 * @return bool
+	 */
+	private function visitor_has_opt_in_consent() {
+		return $this->has_opt_in_consent() && (bool) wp_has_consent( 'statistics' );
+	}
+
+	/**
 	 * Decode + sanitise the event params object from the request.
 	 *
-	 * @param mixed $raw JSON string of params.
+	 * @param mixed  $raw   JSON string of params.
+	 * @param string $event Allowed event name.
 	 * @return array
 	 */
-	private function sanitize_params( $raw ) {
+	private function sanitize_params( $raw, $event ) {
 		// $raw is already unslashed by the caller.
 		$raw = is_string( $raw ) ? $raw : '';
 		$arr = json_decode( $raw, true );
@@ -352,23 +398,63 @@ class Insightistic_Engagement {
 			return array();
 		}
 
-		$clean = array();
-		$count = 0;
-		foreach ( $arr as $key => $value ) {
-			if ( $count++ >= 15 ) {
-				break; // Cap the number of params forwarded.
-			}
-			$k = sanitize_key( $key );
-			if ( '' === $k ) {
+		$allowed = array(
+			'outbound_link_click' => array( 'link_domain' ),
+			'file_download'      => array( 'file_ext' ),
+			'scroll_depth'       => array( 'percent_scrolled' ),
+			'content_copy'       => array( 'copy_length' ),
+		);
+		$keys    = $allowed[ $event ] ?? array();
+		$clean   = array();
+		foreach ( $keys as $key ) {
+			if ( ! array_key_exists( $key, $arr ) ) {
 				continue;
 			}
-			if ( is_numeric( $value ) ) {
-				$clean[ $k ] = 0 + $value;
-			} else {
-				$clean[ $k ] = mb_substr( sanitize_text_field( (string) $value ), 0, 200 );
+			$value = $arr[ $key ];
+			if ( ! is_scalar( $value ) ) {
+				continue;
+			}
+			if ( 'link_domain' === $key ) {
+				$domain = strtolower( trim( sanitize_text_field( (string) $value ) ) );
+				if ( strlen( $domain ) <= 253 && preg_match( '/^(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:]+\])$/iD', $domain ) ) {
+					$clean[ $key ] = $domain;
+				}
+			} elseif ( 'file_ext' === $key ) {
+				$extension = strtolower( sanitize_text_field( (string) $value ) );
+				if ( preg_match( '/^[a-z0-9]{1,10}$/D', $extension ) ) {
+					$clean[ $key ] = $extension;
+				}
+			} elseif ( 'percent_scrolled' === $key ) {
+				$percent = filter_var( $value, FILTER_VALIDATE_INT );
+				if ( in_array( $percent, array( 25, 50, 75, 100 ), true ) ) {
+					$clean[ $key ] = $percent;
+				}
+			} elseif ( 'copy_length' === $key ) {
+				$length = filter_var( $value, FILTER_VALIDATE_INT );
+				if ( false !== $length && $length >= 0 && $length <= 100000 ) {
+					$clean[ $key ] = $length;
+				}
 			}
 		}
 		return $clean;
+	}
+
+	/**
+	 * Return this site's origin without a path, query string or fragment.
+	 *
+	 * @return string
+	 */
+	private function get_site_origin() {
+		$parts = wp_parse_url( home_url( '/' ) );
+		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+		$scheme = strtolower( $parts['scheme'] );
+		$host   = strtolower( $parts['host'] );
+		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+			return '';
+		}
+		return $scheme . '://' . $host . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' );
 	}
 
 	/**

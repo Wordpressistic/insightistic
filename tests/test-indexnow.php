@@ -297,8 +297,13 @@ const INDEXNOW_TEST_KEY = 'abcdef0123456789abcdef0123456789';
 /**
  * Reset all test state between scenarios.
  */
-function indexnow_reset() {
+function indexnow_reset( $authorized = true ) {
 	$GLOBALS['insightistic_test_options']       = array();
+	$GLOBALS['insightistic_test_options']['blog_public'] = 1;
+	if ( $authorized ) {
+		// Most operational tests model an administrator who enabled the toggle.
+		$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 1;
+	}
 	$GLOBALS['insightistic_test_http_queue']    = array();
 	$GLOBALS['insightistic_test_http_calls']    = array();
 	$GLOBALS['insightistic_test_actions']       = array();
@@ -435,6 +440,11 @@ assert_true( ! Insightistic_IndexNow::post_is_eligible( $noindex_post ), 'noinde
 
 /* 3. save_post gate -> background action. */
 echo "- save_post gate\n";
+indexnow_reset( false );
+$in->maybe_submit_post( 29, indexnow_post( 29, 'publish' ), true );
+assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'fresh install default blocks IndexNow without an explicit opt-in' );
+assert_true( ! Insightistic_IndexNow::is_enabled(), 'fresh install IndexNow switch is off' );
+
 indexnow_reset();
 $pub = indexnow_post( 30, 'publish' );
 $in->maybe_submit_post( 30, $pub, true );
@@ -458,14 +468,33 @@ assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'au
 
 indexnow_reset();
 Insightistic_License_Manager::$connected = false;
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
 $in->maybe_submit_post( 57, indexnow_post( 57, 'publish' ), true );
 assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'disconnected site enqueues nothing' );
 
 indexnow_reset();
-$GLOBALS['insightistic_test_options']['insightistic_indexnow'] = array( 'auto_submit_enabled' => 'no' );
+$GLOBALS['insightistic_test_options']['insightistic_indexnow'] = array( 'auto_submit_enabled' => 'yes' );
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
 $in->maybe_submit_post( 58, indexnow_post( 58, 'publish' ), true );
-assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'auto-submit off enqueues nothing' );
-assert_true( ! Insightistic_IndexNow::is_enabled(), 'is_enabled() honors the stored toggle' );
+assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'legacy auto-submit=yes cannot bypass the explicit feature switch' );
+assert_true( ! Insightistic_IndexNow::is_enabled(), 'is_enabled() requires the explicit administrator setting' );
+
+indexnow_reset();
+$GLOBALS['insightistic_test_options']['blog_public'] = 0;
+$in->maybe_submit_post( 59, indexnow_post( 59, 'publish' ), true );
+assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'Discourage search engines blocks newly published URLs' );
+
+indexnow_reset();
+Insightistic_IndexNow::queue_add( 'https://site.example/queue-cleared-on-opt-out' );
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
+$in->authorization_option_updated( 1, 0 );
+assert_same( array(), Insightistic_IndexNow::queue(), 'turning the explicit switch off immediately clears pending URLs' );
+
+indexnow_reset();
+Insightistic_IndexNow::queue_add( 'https://site.example/queue-cleared-on-visibility' );
+$GLOBALS['insightistic_test_options']['blog_public'] = 0;
+$in->visibility_option_updated( 1, 0 );
+assert_same( array(), Insightistic_IndexNow::queue(), 'enabling Discourage immediately clears pending URLs' );
 
 /* 4. Handler: current permalink resolution + queueing. */
 echo "- submit-single handler\n";
@@ -486,6 +515,13 @@ indexnow_post( 42, 'publish' );
 $in->handle_submit_single( 42 );
 $in->handle_submit_single( 42 );
 assert_same( 1, count( Insightistic_IndexNow::queue() ), 'duplicate handler runs dedupe by URL' );
+
+indexnow_reset();
+$GLOBALS['insightistic_test_options']['blog_public'] = 0;
+$GLOBALS['insightistic_test_permalinks'][43] = 'https://site.example/hidden';
+indexnow_post( 43, 'publish' );
+$in->handle_submit_single( 43 );
+assert_same( array(), Insightistic_IndexNow::queue(), 'async handler respects Discourage search engines before queueing' );
 
 /* 5. Queue dedupe + cap. */
 echo "- queue dedupe and cap\n";
@@ -603,7 +639,23 @@ $in->flush_queue();
 assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'empty queue issues no HTTP calls' );
 
 indexnow_reset();
+Insightistic_IndexNow::queue_add( 'https://site.example/queued-before-discourage' );
+$GLOBALS['insightistic_test_options']['blog_public'] = 0;
+$in->flush_queue();
+assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'Discourage search engines prevents paired route from flushing an existing queue' );
+assert_same( array(), Insightistic_IndexNow::queue(), 'URLs queued before Discourage are discarded and cannot send later' );
+
+indexnow_reset();
 Insightistic_License_Manager::$connected = false;
+Insightistic_IndexNow::queue_add( 'https://site.example/direct-queued-before-discourage' );
+$GLOBALS['insightistic_test_options']['blog_public'] = 0;
+$in->flush_queue();
+assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'Discourage search engines prevents direct route from flushing an existing queue' );
+assert_same( array(), Insightistic_IndexNow::queue(), 'direct route also discards stale URLs while site visibility is restricted' );
+
+indexnow_reset();
+Insightistic_License_Manager::$connected = false;
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
 Insightistic_IndexNow::queue_add( 'https://site.example/a' );
 $in->flush_queue();
 assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'disconnected flush is a silent no-op' );
@@ -674,13 +726,26 @@ assert_true( ! empty( $log ) && 'error' === $log[0]['level'], 'fetch failure is 
 // Disconnected -> silent false.
 indexnow_reset();
 Insightistic_License_Manager::$connected = false;
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
 assert_true( ! Insightistic_IndexNow::ensure_key(), 'disconnected ensure_key returns false quietly' );
 assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'disconnected ensure_key makes no calls' );
 
 /* 8b. Account-free direct mode (opt-in). */
 echo "- direct (no account) mode\n";
 indexnow_reset();
+$GLOBALS['insightistic_test_options']['insightistic_indexnow'] = array( 'auto_submit_enabled' => 'yes' );
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
+Insightistic_IndexNow::queue_add( 'https://site.example/legacy-auto-enabled' );
+$in->flush_queue();
+assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'legacy paired auto-submit setting cannot flush without explicit authorization' );
+assert_same( array(), Insightistic_IndexNow::queue(), 'revoked IndexNow authorization discards pending URLs' );
+
+indexnow_reset();
 Insightistic_License_Manager::$connected = false;
+$GLOBALS['insightistic_test_options'][ Insightistic_IndexNow::DIRECT_OPT ] = 0;
+$blocked_direct = Insightistic_IndexNow::direct_submit( array( 'https://site.example/a' ) );
+assert_true( ! $blocked_direct['ok'], 'direct submission helper denies calls while feature switch is off' );
+assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'blocked direct submission makes no HTTP request' );
 $in->maybe_submit_post( 70, indexnow_post( 70, 'publish' ), true );
 assert_same( 0, indexnow_action_count( Insightistic_IndexNow::SUBMIT_HOOK ), 'direct mode off by default: nothing enqueued' );
 indexnow_reset();

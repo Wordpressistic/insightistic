@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Insightistic plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Insightistic 4.8.1\n"
+"Project-Id-Version: Insightistic 4.8.2\n"
 "Report-Msgid-Bugs-To: https://wordpressistic.com\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T08:53:20+00:00\n"
+"POT-Creation-Date: 2026-12-10T20:58:14+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: insightistic/make-pot 1.0\n"
 "X-Domain: insightistic\n"
@@ -907,7 +907,7 @@ msgstr ""
 msgid "Enter your Property ID"
 msgstr ""
 
-#: includes/class-insightistic-indexnow.php:113
+#: includes/class-insightistic-indexnow.php:117
 msgid "Every 15 Minutes (Insightistic IndexNow)"
 msgstr ""
 
@@ -1761,7 +1761,7 @@ msgid "Open the Search Console tab, load data, then return here for opportunity 
 msgstr ""
 
 #: templates/settings.php:507
-msgid "Optional and off by default. When on, the URL of each public post or page you publish or update is sent to the IndexNow API (api.indexnow.org), which shares it with participating search engines such as Bing and Yandex. No account is needed. The plugin writes a small key file to your site root so search engines can verify the site."
+msgid "Optional and off by default. Turn on this switch to submit public post and page URLs when you publish or update them. With an Insightistic account connected, URLs are sent to api.insightistic.com; otherwise they go directly to api.indexnow.org. WordPress “Discourage search engines” blocks submissions and clears pending URLs. The plugin writes a small key file to your site root so search engines can verify the site."
 msgstr ""
 
 #: templates/license.php:55
@@ -2586,6 +2586,10 @@ msgstr ""
 msgid "Total Clicks"
 msgstr ""
 
+#: templates/settings.php:415
+msgid "Tracking requires a consent manager integrated with the WP Consent API and configured for opt-in; the API alone does not display a visitor prompt. Events are sent only after the visitor explicitly allows the Statistics category. Without that integration and positive visitor choice, tracking stays off. Configure and test your consent manager before enabling this setting."
+msgstr ""
+
 #: templates/settings.php:478
 msgid "Tracks clicks on elements with the CSS class .isp-track."
 msgstr ""
@@ -2733,10 +2737,6 @@ msgstr ""
 
 #: includes/class-insightistic-do-next.php:528
 msgid "What it measures"
-msgstr ""
-
-#: templates/settings.php:415
-msgid "When enabled, a small script is loaded on the frontend of your site."
 msgstr ""
 
 #: insightistic.php:110

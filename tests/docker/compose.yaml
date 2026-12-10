@@ -30,12 +30,16 @@ services:
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_CONFIG_EXTRA: |
         define('WP_DEBUG', true);
+        ini_set('memory_limit', '512M');
+        define('WP_MEMORY_LIMIT', '512M');
+        define('WP_MAX_MEMORY_LIMIT', '512M');
         define('WP_DEBUG_LOG', true);
         define('WP_DEBUG_DISPLAY', false);
         define('SCRIPT_DEBUG', ${SCRIPT_DEBUG:-true});
         ${MULTISITE_CONF:-}
     volumes:
       - wp_data:/var/www/html
+      - ../:/var/www/html/consent-tests:ro
 
   wpcli:
     image: ${WPCLI_IMAGE:-wordpress:cli-php8.2}
@@ -50,10 +54,18 @@ services:
       WORDPRESS_DB_USER: wp
       WORDPRESS_DB_PASSWORD: wp
       WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        ini_set('memory_limit', '512M');
+        define('WP_MEMORY_LIMIT', '512M');
+        define('WP_MAX_MEMORY_LIMIT', '512M');
     volumes:
       - wp_data:/var/www/html
       - ../../dist:/dist:ro
+      - ../:/var/www/html/consent-tests:ro
       - ./gate.sh:/gate.sh:ro
+      - ./upgrade-471-qa.sh:/upgrade-471-qa.sh:ro
+      - ./woo-qa.sh:/woo-qa.sh:ro
+      - ./woo-inactive-qa.sh:/woo-inactive-qa.sh:ro
       - ./olders:/olders:ro
       - ./check-zip-in-container.php:/check.php:ro
       - ./zipdiff.php:/zipdiff.php:ro

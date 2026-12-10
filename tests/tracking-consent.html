@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Insightistic consent browser test</title>
+<main>
+  <h1>Insightistic consent browser test</h1>
+  <p id="case"></p>
+  <p id="result">Running…</p>
+  <p id="sent">Intercepted requests: 0</p>
+  <a id="test-link" href="https://external.example.test/">Synthetic outbound link</a>
+</main>
+<script>
+(function () {
+  var query = new URLSearchParams(location.search);
+  var mode = query.get('mode') || 'fresh';
+  var asset = query.get('asset') === 'min' ? 'tracking.min.js' : 'tracking.js';
+  var enabled = mode !== 'off';
+  var consentType = mode === 'optout' ? 'optout' : (mode === 'late-optin' ? false : 'optin');
+  var consent = mode === 'granted';
+  var requests = [];
+  window.insightisticCapturedRequests = requests;
+  Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: function (url, body) { requests.push({ url: url, body: body.toString() }); return true; } });
+  window.consent_api = { consent_type: consentType, cookie_prefix: 'wp_consent', cookie_expiration: 30, waitfor_consent_hook: false };
+  window.wp_fallback_consent_type = consentType;
+  if (mode !== 'no-api' && mode !== 'real-api') {
+    window.wp_has_consent = function (category) { return category === 'statistics' && consent; };
+  }
+  window.syntheticConsent = function (value) {
+    consent = value === 'allow';
+    if (mode === 'real-api' && typeof window.wp_set_consent === 'function') {
+      window.wp_set_consent('statistics', value);
+      return;
+    }
+    var detail = [];
+    detail.statistics = value;
+    document.dispatchEvent(new CustomEvent('wp_listen_for_consent_change', { detail: detail }));
+  };
+  window.insightisticTracking = enabled ? {
+    endpoint: '/wp-admin/admin-ajax.php', action: 'insightistic_track', nonce: 'synthetic',
+    trackOutbound: true, trackScroll: false, trackDownloads: false, trackEvents: false, eventSelectors: []
+  } : undefined;
+  document.addEventListener('click', function (event) {
+    if (event.target && event.target.id === 'test-link') event.preventDefault();
+  }, true);
+  document.getElementById('case').textContent = 'Mode: ' + mode + ' | asset: ' + asset;
+  function loadTracker() {
+    var script = document.createElement('script');
+    script.src = enabled ? '../wp-content/plugins/insightistic/assets/js/' + asset : 'data:text/javascript,';
+    script.onload = function () {
+    var link = document.getElementById('test-link');
+    if (mode === 'granted') {
+      link.click(); // existing positive consent permits this event.
+    } else {
+      link.click(); // fresh/denied must drop this and never queue it.
+      if (mode === 'late-optin') {
+        window.wp_consent_type = 'optin';
+        document.dispatchEvent(new CustomEvent('wp_consent_type_defined'));
+        window.syntheticConsent('allow');
+      } else if (mode === 'fresh' || mode === 'denied' || mode === 'real-api') window.syntheticConsent('allow');
+      link.click(); // only explicit opt-in may reach the intercepted collector.
+    }
+    if (mode !== 'off') window.syntheticConsent('deny');
+    link.click(); // cached page after withdrawal must stop immediately.
+    var expected = mode === 'off' || mode === 'no-api' || mode === 'optout' ? 0 : 1;
+    var sentParams = requests.length ? JSON.parse(new URLSearchParams(requests[0].body).get('params') || '{}') : {};
+    var payloadOk = !requests.length || (sentParams.page_location === location.origin && !JSON.stringify(sentParams).includes('/consent-tests'));
+    var ok = requests.length === expected && payloadOk;
+    document.getElementById('sent').textContent = 'Intercepted requests: ' + requests.length;
+    document.getElementById('result').textContent = ok ? 'PASS' : 'FAIL (expected ' + expected + ', payload=' + payloadOk + ')';
+    document.getElementById('result').dataset.result = ok ? 'pass' : 'fail';
+    };
+    document.head.appendChild(script);
+  }
+
+  if (mode === 'real-api') {
+    // Use the real WP Consent API JavaScript while driving it with a
+    // synthetic opt-in/withdrawal choice. Beacon requests stay intercepted.
+    document.cookie = 'wp_consent_statistics=; Max-Age=0; Path=/';
+    var api = document.createElement('script');
+    api.src = '../wp-content/plugins/wp-consent-api/assets/js/wp-consent-api.min.js';
+    api.onload = loadTracker;
+    document.head.appendChild(api);
+  } else {
+    loadTracker();
+  }
+})();
+</script>
+</html>

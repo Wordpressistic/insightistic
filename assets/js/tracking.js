@@ -16,22 +16,41 @@
 
 	var cfg    = insightisticTracking;
 	var origin = window.location.hostname;
+	var consentGranted = false;
 
-	function pageUrl() {
-		return window.location.href;
+	function hasOptInConsent() {
+		var type = window.wp_consent_type || window.wp_fallback_consent_type || ( window.consent_api && window.consent_api.consent_type );
+		return typeof window.wp_has_consent === 'function' && typeof type === 'string' && type.toLowerCase().indexOf( 'optin' ) !== -1 && type.toLowerCase().indexOf( 'optout' ) === -1 && window.wp_has_consent( 'statistics' ) === true;
 	}
 
-	/* ------------------------------------------------------------------ */
+	consentGranted = hasOptInConsent();
+	if ( document.addEventListener ) {
+		document.addEventListener( 'wp_consent_type_defined', function () {
+			consentGranted = hasOptInConsent();
+		} );
+		document.addEventListener( 'wp_listen_for_consent_change', function ( event ) {
+			if ( event && event.detail && Object.prototype.hasOwnProperty.call( event.detail, 'statistics' ) ) {
+				consentGranted = event.detail.statistics === 'allow' && hasOptInConsent();
+			}
+		} );
+	}
+/* ------------------------------------------------------------------ */
 	/* Server-side collector helper                                        */
 	/* ------------------------------------------------------------------ */
 	function sendEvent( name, params ) {
+		// Recheck on every event so withdrawal stops sends immediately. Events
+		// observed before consent are discarded and never queued for later.
+		consentGranted = consentGranted && hasOptInConsent();
+		if ( ! consentGranted ) {
+			return;
+		}
 		var body = new URLSearchParams(
 			{
 				action   : cfg.action,
 				nonce    : cfg.nonce,
 				event    : name,
 				client_id: getClientId(),
-				params   : JSON.stringify( params || {} )
+				params   : JSON.stringify( Object.assign( { page_location: window.location.origin }, params || {} ) )
 			}
 		);
 
@@ -42,25 +61,10 @@
 		}
 	}
 
-	function getClientId() {
-		var id = readCookie( '_ga' );
-		if ( id ) {
-			var parts = id.split( '.' );
-			if ( parts.length >= 4 ) {
-				return parts[2] + '.' + parts[3];
-			}
-		}
-		id = readCookie( 'insightistic_cid' );
-		if ( ! id ) {
-			id              = Math.floor( Math.random() * 1e9 ) + '.' + Math.floor( Date.now() / 1000 );
-			document.cookie = 'insightistic_cid=' + id + ';max-age=63072000;path=/;SameSite=Lax';
-		}
-		return id;
-	}
+	var pageClientId = ( Math.floor( Math.random() * 9e9 ) + 1e9 ) + '.' + Math.floor( Date.now() / 1000 );
 
-	function readCookie( name ) {
-		var match = document.cookie.match( new RegExp( '(^| )' + name + '=([^;]+)' ) );
-		return match ? match[2] : '';
+	function getClientId() {
+		return pageClientId;
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -79,9 +83,7 @@
 					sendEvent(
 						'outbound_link_click',
 						{
-							link_url   : href,
-							link_domain: link.hostname,
-							link_text  : ( link.textContent || '' ).trim().slice( 0, 100 )
+							link_domain: link.hostname
 						}
 					);
 				}
@@ -107,8 +109,6 @@
 					sendEvent(
 						'file_download',
 						{
-							file_url  : href,
-							file_name : href.split( '/' ).pop().split( '?' )[0],
 							file_ext  : ext ? ext[1].toLowerCase() : ''
 						}
 					);
@@ -137,7 +137,6 @@
 						'scroll_depth',
 						{
 							percent_scrolled: milestone,
-							page_location   : pageUrl()
 						}
 					);
 				}
@@ -170,8 +169,6 @@
 				sendEvent(
 					'site_search',
 					{
-						search_term  : ( q.value + '' ).slice( 0, 100 ),
-						page_location: pageUrl()
 					}
 				);
 				return;
@@ -179,9 +176,6 @@
 			sendEvent(
 				'form_submit',
 				{
-					form_id      : f.id || '',
-					form_action  : ( f.action || '' ).slice( 0, 150 ),
-					page_location: pageUrl()
 				}
 			);
 		},
@@ -207,8 +201,6 @@
 			sendEvent(
 				'video_play',
 				{
-					video_url    : src.slice( 0, 150 ),
-					page_location: pageUrl()
 				}
 			);
 		},
@@ -230,8 +222,7 @@
 			sendEvent(
 				'content_copy',
 				{
-					copy_length  : sel.length,
-					page_location: pageUrl()
+					copy_length: sel.length
 				}
 			);
 		}
@@ -250,10 +241,6 @@
 						sendEvent(
 							'element_click',
 							{
-								element_id   : el.id || '',
-								element_class: el.className || '',
-								element_text : ( el.textContent || '' ).trim().slice( 0, 100 ),
-								page_location: pageUrl()
 							}
 						);
 						break;

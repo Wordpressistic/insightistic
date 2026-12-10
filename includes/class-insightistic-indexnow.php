@@ -72,6 +72,8 @@ class Insightistic_IndexNow {
 	public function init() {
 		add_filter( 'cron_schedules', array( $this, 'add_cron_schedule' ) );
 		add_action( 'save_post', array( $this, 'maybe_submit_post' ), 20, 3 );
+		add_action( 'update_option_insightistic_indexnow_direct', array( $this, 'authorization_option_updated' ), 10, 2 );
+		add_action( 'update_option_blog_public', array( $this, 'visibility_option_updated' ), 10, 2 );
 		add_action( self::SUBMIT_HOOK, array( $this, 'handle_submit_single' ), 10, 1 );
 		add_action( self::FLUSH_HOOK, array( $this, 'flush_queue' ) );
 
@@ -85,7 +87,8 @@ class Insightistic_IndexNow {
 	}
 
 	/**
-	 * Schedule the queue flush cron when the account is connected.
+	 * Schedule the queue flush cron when IndexNow is explicitly enabled and
+	 * this WordPress site is configured to be visible to search engines.
 	 *
 	 * @return void
 	 */
@@ -93,6 +96,7 @@ class Insightistic_IndexNow {
 		if (
 			self::can_submit()
 			&& self::is_enabled()
+			&& self::site_is_indexable()
 			&& ! wp_next_scheduled( self::FLUSH_HOOK )
 		) {
 			wp_schedule_event( time() + ( 5 * MINUTE_IN_SECONDS ), self::CRON_SCHEDULE, self::FLUSH_HOOK );
@@ -136,40 +140,37 @@ class Insightistic_IndexNow {
 				'key_location'        => '',
 				'key_file_confirmed'  => false,
 				'key_source'          => '',
-				'auto_submit_enabled' => 'yes',
+				// Legacy auto-submit setting is intentionally not authorization.
+				'auto_submit_enabled' => 'no',
 				'last_submitted'      => '',
 			)
 		);
 	}
 
 	/**
-	 * Whether auto-submit is on. The filter is the supported kill switch
-	 * (hosting-level control, multisite overrides, ...) — there is no admin
-	 * toggle by design; status surfaces via the rolling sync log.
+	 * Whether the administrator explicitly enabled IndexNow in settings.
+	 * The filter remains a kill switch and cannot enable submission by itself.
 	 *
 	 * @return bool
 	 */
 	public static function is_enabled() {
-		$settings = self::settings();
-
-		$enabled = ( 'yes' === $settings['auto_submit_enabled'] );
+		$enabled = self::direct_enabled();
 
 		/**
 		 * Filters whether IndexNow auto-submit is enabled for this site.
 		 *
-		 * @param bool $enabled Default: the stored auto-submit setting.
+		 * @param bool $enabled Default: true after the explicit administrator opt-in.
 		 */
-		return (bool) apply_filters( 'insightistic_indexnow_enabled', $enabled );
+		return $enabled && (bool) apply_filters( 'insightistic_indexnow_enabled', true );
 	}
 
 	/**
-	 * Whether this site may submit right now: either connected to Insightistic
-	 * (connector path), or the admin opted in to direct, account-free IndexNow.
+	 * Whether a route is available after the feature-specific administrator opt-in.
 	 *
 	 * @return bool
 	 */
 	public static function can_submit() {
-		return self::is_connected() || self::direct_enabled();
+		return self::is_enabled() && ( self::is_connected() || self::direct_enabled() );
 	}
 
 	/**
@@ -182,12 +183,61 @@ class Insightistic_IndexNow {
 	}
 
 	/**
-	 * Whether account-free direct IndexNow submission is opted in.
+	 * Whether the administrator opted into IndexNow submission. This setting
+	 * authorizes either the paired Insightistic route or direct IndexNow route.
 	 *
 	 * @return bool
 	 */
 	public static function direct_enabled() {
 		return (bool) get_option( self::DIRECT_OPT, 0 );
+	}
+
+	/**
+	 * Whether WordPress permits search engines to index this site.
+	 *
+	 * @return bool
+	 */
+	public static function site_is_indexable() {
+		return '1' === (string) get_option( 'blog_public', 1 );
+	}
+
+	/**
+	 * Discard queued URLs when authorization or site visibility is revoked.
+	 *
+	 * @return void
+	 */
+	private static function clear_queue() {
+		if ( ! empty( self::queue() ) ) {
+			update_option( self::QUEUE_OPT, array(), false );
+		}
+	}
+
+	/**
+	 * Clear pending URLs as soon as the administrator turns the feature off.
+	 *
+	 * @param mixed $old_value Previous option value.
+	 * @param mixed $new_value New option value.
+	 * @return void
+	 */
+	public function authorization_option_updated( $old_value, $new_value ) {
+		unset( $old_value, $new_value );
+		if ( ! self::is_enabled() ) {
+			self::clear_queue();
+		}
+	}
+
+	/**
+	 * Clear pending URLs as soon as search-engine visibility is discouraged.
+	 *
+	 * @param mixed $old_value Previous option value.
+	 * @param mixed $new_value New option value.
+	 * @return void
+	 */
+	public function visibility_option_updated( $old_value, $new_value ) {
+		unset( $old_value );
+		if ( '0' === (string) $new_value ) {
+			self::clear_queue();
+		}
 	}
 
 	/**
@@ -218,6 +268,11 @@ class Insightistic_IndexNow {
 	public function maybe_submit_post( $post_id, $post = null, $update = true ) {
 		unset( $update );
 
+		if ( ! self::is_enabled() || ! self::site_is_indexable() ) {
+			self::clear_queue();
+			return;
+		}
+
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 			return;
 		}
@@ -230,10 +285,6 @@ class Insightistic_IndexNow {
 		}
 
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
-			return;
-		}
-
-		if ( ! self::is_enabled() ) {
 			return;
 		}
 
@@ -262,6 +313,11 @@ class Insightistic_IndexNow {
 	 * @param int $post_id Post ID.
 	 */
 	public function handle_submit_single( $post_id ) {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() || ! self::can_submit() ) {
+			self::clear_queue();
+			return;
+		}
+
 		$post = get_post( (int) $post_id );
 		if ( ! $post || ! self::post_is_eligible( $post ) ) {
 			return;
@@ -319,6 +375,11 @@ class Insightistic_IndexNow {
 	 * on sites without it.
 	 */
 	public static function maybe_flush() {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() || ! self::can_submit() ) {
+			self::clear_queue();
+			return;
+		}
+
 		if ( count( self::queue() ) < self::FLUSH_AT ) {
 			return;
 		}
@@ -339,11 +400,12 @@ class Insightistic_IndexNow {
 	 * retries — never a hard failure.
 	 */
 	public function flush_queue() {
-		if ( ! self::can_submit() ) {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() ) {
+			self::clear_queue();
 			return;
 		}
 
-		if ( ! self::is_enabled() ) {
+		if ( ! self::can_submit() ) {
 			return;
 		}
 
@@ -432,6 +494,10 @@ class Insightistic_IndexNow {
 	 * @return bool True when a confirmed key is in place.
 	 */
 	public static function ensure_key() {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() ) {
+			return false;
+		}
+
 		if ( ! self::is_connected() ) {
 			return self::direct_enabled() ? self::ensure_local_key() : false;
 		}
@@ -522,6 +588,14 @@ class Insightistic_IndexNow {
 	 * @return array{ok:bool,data:mixed,error:string}
 	 */
 	public static function direct_submit( $urls ) {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() || ! self::direct_enabled() ) {
+			return array(
+				'ok'    => false,
+				'data'  => null,
+				'error' => 'IndexNow is disabled or site visibility is restricted.',
+			);
+		}
+
 		$settings = self::settings();
 		$host     = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
 		$response = wp_remote_post(
@@ -650,6 +724,10 @@ class Insightistic_IndexNow {
 	 * @return bool
 	 */
 	public static function post_is_eligible( $post ) {
+		if ( ! self::site_is_indexable() ) {
+			return false;
+		}
+
 		if ( ! is_object( $post ) || empty( $post->post_status ) ) {
 			return false;
 		}

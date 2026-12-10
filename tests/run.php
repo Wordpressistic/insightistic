@@ -18,6 +18,8 @@ $suites = array(
 	'test-ga4-legacy.php',
 	'test-ga4-edge-cases.php',
 	'test-indexnow.php',
+	'test-tracking-privacy.php',
+	'test-engagement-collector.php',
 	'test-cloudflare-sync.php',
 	'test-do-next.php',
 );

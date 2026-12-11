@@ -1,0 +1,280 @@
+# Historical WordPress.org changelog archive
+
+Older release notes removed from the directory readme to stay within the Plugin Check changelog display limit. The complete text below is retained for project history.
+
+= 4.7.1 (2026-11-02) =
+
+* Security: new encryption secrets use only per-site random bytes; if secure random generation fails, encryption is disabled instead of reusing WordPress salts.
+* Security: recursively sanitised decoded analytics payloads before they reach AI, Cloudflare, or WooCommerce analysis handlers.
+* Security: settings imports now accept only an explicit non-secret allowlist and apply type-based sanitisation before updating options.
+* Changed: renamed the frontend tracking global and client cookie to the `insightistic` namespace (`insightisticTracking` and `insightistic_cid`).
+* Changed: AI Insights now use only Insightistic Cloud AI. Direct connections to third-party AI providers and their settings were removed from the free plugin; stored provider keys are deleted on upgrade.
+* Added: an explicit consent setting for Insightistic Cloud AI (off by default) and a clear message when the account AI allowance is used up.
+* Changed: the IndexNow key file is written with the WordPress Filesystem API only, with explicit permissions on that file.
+* Updated: bundled Chart.js to 4.6.1.
+* Changed: IndexNow works without an account. Turn it on in Settings > Engagement to submit URLs directly to api.indexnow.org.
+* Changed: the plugin is completely free. Every module is unlocked with no account; the retired add-on grace window and all upgrade/pricing prompts were removed. A free Insightistic account is needed only for the optional Cloud AI service.
+* Docs: expanded the External services section.
+
+= 4.6.5 (2026-10-31) =
+
+* Corrected the plugin header metadata for WordPress.org automated scanning: the tested-up-to value remains in readme.txt only, and the display name now matches the insightistic text domain.
+* Rebuilt the submission package as the latest verified release.
+
+= 4.6.4 (2026-10-31) =
+
+* Added the bundled Chart.js source link and MIT license reference.
+* Documented local 404/broken-link data collection and optional connected-account sync in the External services section.
+* Added a WordPress Privacy Policy guide entry for the plugin's local and connected data handling.
+* Repaired the Settings documentation link and synchronized release metadata for the WordPress.org submission build.
+
+= 4.6.3 =
+
+* Fixed Plugin Check EscapeOutput errors in the email digest Search and PageSpeed cards. Metric values are escaped before output.
+
+= 4.6.2 =
+
+WordPress.org directory submission pass, using the same review lessons as Bookingistic.
+
+* Guidelines: email digests are sent with wp_mail() on this site and no longer require an Insightistic account. Bring-your-own AI keys (OpenAI, Gemini, OpenRouter, Groq, Claude) no longer require an account. An account is optional and is only used for Insightistic Cloud AI and dashboard sync.
+* Guidelines: removed the admin-wide "create an account" notice.
+* Readme: documented every external service, what is sent, and when. Added a non-affiliation note for Google and Cloudflare.
+* Fixed: License screen undefined variables left behind by the 4.6.1 prefix rename (credits and billing link warned under WP_DEBUG).
+* Hardening: numeric admin AJAX inputs use absint() instead of a raw intval() cast, matching the Plugin Check playground ruleset.
+* Readme contributor slug set to the WordPress.org account used for Bookingistic.
+
+= 4.6.1 (2026-10-25) =
+
+WordPress.org Plugin Check compliance pass — zero errors, zero warnings.
+
+* Hardening: every template and uninstall variable is now plugin-prefixed (insightistic_*), removing all 99 Plugin Check naming warnings.
+* Fixed: the Cloudflare setup guide no longer links to cloudflare.com directly (Plugin Check flags remote content offloading); the guide text carries the full navigation instead.
+* Fixed: translations now load automatically through WordPress.org hosting; the manual load_plugin_textdomain() call was removed.
+* Annotated: the bring-your-own-key AI endpoints (OpenAI, Gemini, OpenRouter, Groq, Anthropic) are intentional integrations and are documented inline for Plugin Check.
+
+= 4.6.0 (2026-10-01) =
+
+One license key, one connect — Cloudflare joins the connector sync.
+
+* New: the daily connector sync now includes Cloudflare edge analytics pulled with this site's own Zone ID + API token (Settings → Cloudflare), so the Insightistic app dashboard's edge page fills without any app-side Cloudflare connect. Traffic totals, cache ratios, geo, security/firewall events, and bot intelligence land in the same tables the platform's own nightly sync uses — one converged row per day, never duplicates.
+* Plan-gated Cloudflare datasets degrade gracefully: when the zone's plan does not expose firewall or bot analytics, the push still delivers the daily traffic rows and the app renders its "not available on this plan" states instead of erroring.
+* Security: legacy (< 3.3.0) encrypted credentials are now re-encrypted into the authenticated v1 format automatically the first time the plugin reads them after upgrading, instead of waiting for a settings re-save.
+* GA4, Search Console, PageSpeed, and Cloudflare keys all stay in the plugin settings. The license key remains the only Insightistic credential the site ever exchanges — no second Google or Cloudflare connect in the app.
+
+= 4.5.2 (2026-09-28) =
+
+* Improved the License page error handling so activation, refresh, and sync actions show the actual WordPress/API response instead of a generic server error.
+* Added JSON error extraction for admin AJAX failures, including expired sessions, API validation errors, and unexpected server responses.
+
+= 4.5.1 (2026-09-28) =
+
+* Fixed fresh-install AI settings to use the connected Insightistic Cloud AI provider by default; AI remains opt-in and is never run automatically.
+* Cloud AI requests use the hosted Insightistic AI gateway; model selection stays server-side.
+* Updated AI settings copy so the analysis focus is not presented as a specific Ollama/Hermes model route.
+* Preserved the existing Insightistic and WPistic license activation paths.
+
+= 4.4.3 (2026-09-20) =
+
+**New — IndexNow URL submission**
+
+* Published and updated posts are now submitted to the IndexNow pipeline through your connected Insightistic account (connector API, HMAC-signed like every other call), so new content reaches IndexNow-participating search engines faster — no extra configuration.
+* Strict eligibility gate before anything is sent: only public, indexable URLs are submitted. Drafts, pending/private/future posts, password-protected posts, posts marked noindex by Yoast SEO, Rank Math or All in One SEO, and attachments of non-public posts are always skipped.
+* Zero impact on the save request: submissions are batched in a background queue (deduped, capped) and flushed in chunks via Action Scheduler or a lightweight 15-minute cron — never synchronously while editing.
+* The IndexNow key is provisioned automatically on first use: fetched from the SaaS, served from yoursite.com/{key}.txt, and confirmed back. Transient failures are retried quietly and appear in the sync log on the License page.
+* Developers: disable per-site with the `insightistic_indexnow_enabled` filter.
+
+* Version bump 4.4.2 → 4.4.3.
+
+= 4.4.2 (2026-09-10) =
+
+Release integrity and compatibility hotfix.
+
+* Fixed the plugin header/runtime version mismatch left over from 4.4.1 (header still said 4.4.0 while the runtime constant said 4.4.1). Both now read 4.4.2.
+* Synchronized all release metadata: plugin header, INSIGHTISTIC_VERSION constant, readme.txt stable tag, README, translation template, release ZIP name, and the git tag all agree on 4.4.2.
+* Rebuilt the translation template (POT) from current source — it previously advertised "Insightistic 3.0.0". Removed the byte-order mark (BOM) from the POT and from admin.css.
+* Repaired CI: .github/workflows/php.yml contained Composer JSON instead of a GitHub Actions workflow. Restored a real lint/test/build workflow plus a tag-driven release workflow that builds the ZIP from the tagged commit.
+* Fixed the release ZIP structure: files now sit inside a single insightistic/ directory instead of at the archive root.
+* Cleaned the production package: source maps (admin.min.js.map) and the tracking.src.js debug file are no longer shipped. The tracker source was consolidated to tracking.js (loaded only in SCRIPT_DEBUG mode) and is built to tracking.min.js, matching the admin.js/admin.min.js pattern.
+* Restored the GPL-2.0-or-later LICENSE file to the distribution package.
+* Added automated GA4 regression tests covering both named-dateRange and legacy totals[] response shapes, plus edge cases (zero previous period, empty rows, missing metrics, malformed responses, API errors, division-by-zero, numeric strings, extra dimensions).
+* Added a release validation gate (`composer release-check`) that fails on any version mismatch, stale minified assets, bad ZIP structure, or missing required files.
+* Added fresh-install and upgrade release gates (4.4.0 → 4.4.2, 4.4.1 → 4.4.2) exercised against real WordPress environments.
+* Updated WordPress compatibility metadata after successful testing: tested up to WordPress 7.1 (fresh install, both upgrade paths, WooCommerce active/inactive, and multisite network activation all verified on WordPress 7.1 / PHP 8.2).
+
+= 4.4.1 (2026-09-09) =
+
+**Fixed — Dashboard KPI cards & email digests showed N/A**
+
+The GA4 Data API returns data differently when date ranges carry names (`current`/`previous`): rows come back keyed by a dateRange dimension instead of the `totals` array the parser expected. Result: overview KPIs (Sessions, Users, Pageviews, Revenue, Transactions, Bounce Rate) rendered as N/A everywhere — dashboard cards AND scheduled email digests — while channel/page tables silently mixed current + previous periods into duplicated rows.
+
+* Fixed `get_overview()` to parse both response shapes (rows-by-dateRange and legacy totals), restoring real numbers with true period-over-period changes.
+* Fixed `get_traffic_channels()`, `get_top_pages()`, `get_countries()` to filter rows to the current period and map previous-period values correctly (the old code read a `metricValues[3]` index that never existed, so change % was always wrong).
+* Verified live: Sessions +40.2% period-over-period now renders instead of N/A; duplicated "Organic Search / Direct" rows are gone.
+
+**New — Animated red → green score gauges**
+
+* All score gauges (PageSpeed Performance / SEO / Accessibility / Best Practices, AI Readiness, and dashboard PSI rings) now render an animated SVG ring that fills through a red → amber → green gradient as the score climbs, with counting numbers, pop-in animation and hover glow.
+* Accessibility: animations respect `prefers-reduced-motion`.
+
+**New — Addons page polish**
+
+* Addon cards get a gradient border glow on hover and a green enabled-state tint; toggles use a green→cyan gradient when on.
+
+**Housekeeping**
+
+* Version bump 4.4.0 → 4.4.1 (busts asset caches).
+
+= 4.4.0 =
+* Release: first public WordPressistic release package for Insightistic, keeping the current plugin version at 4.4.0 and preparing the plugin for clean public distribution.
+* Change: Cloudflare Traffic Insights no longer requires configuring anything separately. Connect your free Insightistic account (the same one used for AI Insights and email automation) and it turns on automatically — no Zone ID, no API token. The direct Zone ID/API token setup from 4.2.0-4.3.0 is now an opt-in "Advanced" section in Settings → Cloudflare for anyone who'd rather not connect an account; it still works exactly as before.
+* UI: the Traffic Insights dashboard tab is now fully hidden (not shown with a "Setup" badge) whenever neither path is available, instead of nagging users to configure it — this feature is never required for anything else in the plugin.
+* Dev: documents the new `/api/plugin/cloudflare-traffic` SaaS contract in docs/APP-CONNECT-WORKFLOW.md — both data paths (hosted and Advanced/BYO) normalize to the same payload shape, so the dashboard tab, Traffic Gap callout, security monitor, and AI narrative are unchanged regardless of which one is active.
+
+= 4.3.0 =
+* New: Cloudflare Traffic Insights is now a full dashboard tab, free for everyone, no Insightistic account required. Builds on the 4.2.0 credentials foundation with:
+  * A GraphQL data layer over Cloudflare's free-plan `httpRequests1dGroups` + `firewallEventsAdaptiveGroups` datasets (retry/backoff, 15-minute cache, same reliability pattern as GA4/GSC/Woo).
+  * A "Traffic Insights" tab: edge requests, cache hit rate, threats blocked, and encrypted-traffic stat cards; a requests-over-time + status-code chart pair; Top Countries and TLS Version Mix tables.
+  * A "Traffic Gap" callout comparing Cloudflare's edge-detected pageviews against GA4's client-side pageviews for the same period — the delta is bots/crawlers, ad-blockers, JS-disabled visitors, or a blocked GA4 script, i.e. real traffic Google Analytics alone never shows you.
+  * A Security section: firewall actions (block/challenge/log/etc.) and top attacking countries, built from the same firewall-event data.
+  * A "Get Traffic AI Insights" button, gated by the same free-account requirement as every other AI Insights flow — no new gate introduced.
+* Note: the GraphQL query was written against Cloudflare's publicly documented schema but has not been exercised against a live zone in the environment this was built in — see docs/APP-CONNECT-WORKFLOW.md §9 for the verification checklist. A field-name mismatch degrades gracefully to an error message rather than a fatal.
+
+= 4.2.0 =
+* New: Insightistic Cloud AI  a sixth AI provider alongside OpenAI, Gemini, OpenRouter, Groq and Anthropic Claude. No API key to paste: it runs on our self-hosted infrastructure (Ollama models for general analysis, plus a Hermes SEO skill agent for organic-growth-tuned insights) and is proxied through your already-connected free Insightistic account. Free to use with a fair-use limit per period; select the engine (Balanced / SEO Specialist) in Settings → AI Insights.
+* This is an additional engine inside the existing AI Insights flow, so it uses the same account gate already documented for AI Insights and email automation  no new gate, no change to what's free.
+* New: 404 & Broken Link Monitor  a free, on-by-default, purely server-side check (no script) that records which URLs on your site 404, how often, and which external domains are referring visitors to them. View and clear the log from the Dashboard Overview tab; toggle it off in Settings → Engagement.
+* UI: the AI Insights panel's score now renders as an animated ring gauge (reusing the same component as the Speed Test page) instead of a plain number, and shows which engine produced the result when using Insightistic Cloud AI.
+* New: Cloudflare Traffic Insights  Phase 0. A new Settings → Cloudflare tab stores a Zone ID and a read-only API token (encrypted, same as every other credential) and verifies the connection. Free for everyone, no account required. This lays the foundation for a deep, non-Google traffic dashboard (bot traffic, cache ratio, threats blocked, edge-level country data) landing in a follow-up release  see docs/APP-CONNECT-WORKFLOW.md for the full phased plan.
+
+= 4.1.0 =
+* Change: Insightistic is now fully free. WooCommerce Intelligence, SEO Opportunity Finder, Anomaly Alerts, and Content Lab no longer require a license or account — every module works immediately. A free Insightistic account (no card, free forever) is only needed for two flows: AI Insights and Email Automation delivery.
+* Fix: the Addons page no longer shows "[object Object]" when a locked add-on fails to enable — the account-required card now renders properly, both after a failed toggle and pre-rendered on page load.
+* Fix: the Settings page "How to Set Up" instructions no longer collapse into a single narrow column next to an empty box — each step's grid was receiving one more item than its column definition accounted for.
+* UI: Addons page redesigned — real icon glyphs instead of plain text, dynamic "Ready to use" / "Needs free account" status instead of a hardcoded Available filter, and clearer copy across the plugin.
+* New: connecting your free account now also syncs WooCommerce orders, products, customers, and site health to your Insightistic dashboard directly — no separate connector plugin needed. Daily automatic sync plus a "Sync now" button and last-synced timestamp on the License page. The standalone insightistic-connector plugin is still available for sites that don't run Insightistic itself (e.g. an agency dashboarding a client's store).
+
+= 4.0.0 =
+* New: Insightistic account connection. Paste one license key (Insightistic → License) to link this site to the Insightistic SaaS dashboard — automatic site registration, secure HMAC-signed communication, and cloud analytics. Basic analytics remain free forever.
+* New: SEO Opportunity Finder, Anomaly Alerts, Content Lab and Email Automations modules.
+* New: Speed Test page — full Lighthouse audit for mobile and desktop with all four category scores, Core Web Vitals + lab metrics (including TTFB), top opportunities with estimated savings, diagnostics, and a new AI Agent Readiness score that grades how well your page can be read and cited by AI assistants and answer engines.
+* New: step-by-step setup guides with official links embedded in the GA4, Search Console, PageSpeed and Engagement settings tabs.
+* New: engagement tracker now also records form submits, site searches, video plays and content-copy events (all proxied server-side; still under 3KB).
+* Reliability: license checks run once daily via WP-Cron with a 72-hour offline grace window — if the Insightistic API is unreachable the plugin keeps working from cached entitlements and never blocks wp-admin.
+* UI: animated connection and speed-test screens (respecting prefers-reduced-motion), animated score gauges and opportunity bars.
+
+= 3.3.0 =
+* Security: the GA4 Measurement Protocol api_secret is no longer exposed in front-end page source. Engagement events now post to a server-side collector (admin-ajax) that forwards them to Google with the secret kept on the server. The collector enforces a same-origin check, a per-IP rate limit, and an event allowlist.
+* Security: credentials now use authenticated encryption (AES-256-CBC + HMAC-SHA256 with HKDF-derived keys). Stored secrets are no longer keyed directly on the WordPress salts, so rotating the salts no longer makes them undecryptable. Define INSIGHTISTIC_ENCRYPTION_KEY in wp-config.php for an external key. Existing values are read transparently and re-encrypted once on upgrade.
+* Reliability: GA4 API calls now retry transient rate-limit/server errors with exponential backoff, handle Google quota errors gracefully (logged silently, friendly "temporarily unavailable" message), and a single failed report no longer aborts the whole dashboard.
+* AI: added a cost guardrail - an in-flight lock plus a short result cache prevent a double-click or rapid re-run from triggering duplicate AI calls. Commerce analysis no longer mutates a global option to pass its skill profile.
+* UX: restored the traffic-source icons (now Dashicons, encoding-proof) and made the attribution table revenue currency-aware (uses the WooCommerce store currency when available, filterable otherwise).
+* Housekeeping: admin-only options no longer autoload on the front end; uninstall now removes AI history, key-rotation timestamps, and the encryption secret. Bumped minimum PHP to 8.0 and "Tested up to" to 6.8.
+* Dev: added Composer (PHPCS / WordPress Coding Standards), an npm asset build pipeline, a standalone encryption test harness, and a GitHub Actions CI workflow.
+
+= 3.2.2 =
+* Fix: "every OpenRouter free model fails" - now correctly identified as the OpenRouter privacy gate.
+* OpenRouter requires accounts to explicitly opt in to "free model providers may train on my prompts" at openrouter.ai/settings/privacy. Without that opt-in, every :free model rejects requests with "no allowed providers" / "no endpoints found" / "data policy" errors regardless of which slug is chosen. The new error handler detects this exact pattern and points the user at the privacy URL.
+* Added an upfront info notice on the OpenRouter settings tab so users see the privacy-opt-in requirement BEFORE they hit the error (links to openrouter.ai/settings/privacy and openrouter.ai/models?max_price=0).
+* New wrong-model-type detector: if a user pastes a re-ranker (rerank), embedding (embed), TTS, or STT model slug into the custom model field, the error now says "This is not a chat-completion model" and suggests a working instruct/chat slug instead. Catches mistakes like pasting nvidia/llama-nemotron-rerank-vl-1b-v2:free or a -embed-3-large slug.
+
+= 3.2.1 =
+* Fix: OpenRouter endpoint errors when using free models
+* The old free-tier model dropdown listed slugs that OpenRouter has since deprecated (mistralai/mistral-7b-instruct:free, google/gemma-3-12b-it:free, meta-llama/llama-3.1-8b-instruct:free, qwen/qwen-2.5-7b-instruct:free, microsoft/phi-3-mini-128k-instruct:free, deepseek/deepseek-r1:free, and the default meta-llama/llama-3.3-8b-instruct:free which never existed as a free variant). Calls to these slugs returned 404 / "model not found" / "no endpoints found".
+* Replaced the dropdown with current free models verified on OpenRouter: meta-llama/llama-3.3-70b-instruct:free (new default), deepseek/deepseek-chat-v3-0324:free, deepseek/deepseek-r1-0528:free, google/gemma-2-9b-it:free, mistralai/mistral-small-3.2-24b-instruct:free, mistralai/mistral-small-3.1-24b-instruct:free, qwen/qwen3-14b:free, qwen/qwen3-8b:free, meta-llama/llama-3.2-3b-instruct:free, nvidia/nemotron-nano-9b-v2:free.
+* Migrated the default for fresh installs (insightistic_openrouter_model) to meta-llama/llama-3.3-70b-instruct:free.
+* Added a translate_openrouter_error() layer that converts generic OpenRouter API errors into actionable messages: model-not-found errors now say which slug failed and point at openrouter.ai/models?max_price=0; 401 errors say "verify the key"; 429 errors say "rate-limited"; insufficient-credit errors say "switch to a :free model or top up". The dashboard error UI shows the actionable text instead of the opaque upstream message.
+* Added an inline hint under the OpenRouter model dropdown linking to the current free-model catalogue.
+
+= 3.2.0 =
+* New: WooCommerce Intelligence - advanced commerce module
+* Adds a dedicated "Commerce" tab to the Insightistic dashboard (only shown when the WooCommerce Intelligence module is enabled and WooCommerce is active)
+* 8 KPI cards: Gross Revenue, Net Revenue, Orders, Average Order Value, Refund Rate, New Customers, Repeat Rate, Units Sold - all with period-over-period comparison
+* Revenue & Orders timeline (Chart.js dual-axis line chart)
+* Order Status donut (processing / completed / on-hold / refunded / etc.)
+* Tables: Top Products (revenue + units + SKU links to edit screen), Top Categories, Top Customers (LTV in period), Recent Orders (with status badge + edit links), Top Countries, Payment Methods, Coupons, Refund reasons, Low Stock
+* Currency-aware: all amounts use the store currency symbol from get_woocommerce_currency_symbol()
+* Cached via the same 15-minute transient layer used by GA4 / GSC; "Updated X min ago - Force refresh" badge supported
+* New AJAX endpoint insightistic_get_woo_data with the same nonce + force=1 contract as the other data layers
+* AI Insights for Commerce: dedicated "Get Commerce AI Insights" button that calls Insightistic_AI::analyze_commerce() with a commerce-tuned system prompt and a structured payload (top products, categories, AOV, refund rate, previous period); reuses the existing provider/model selection (OpenAI, Gemini, OpenRouter, Anthropic, Groq)
+* New AJAX endpoint insightistic_woo_ai_analyze
+* Added "commerce_expert" AI skill profile that biases the system prompt toward AOV, repeat-purchase, product-mix risk, and promotion strategy
+* Lazy-loaded: Commerce tab fetches data on first switch (same UX as Search Console and PageSpeed in 3.1.x)
+* Currency, low-stock thresholds, and category names are read from the live WC objects so multi-currency / multi-vendor stores show the right numbers
+
+= 3.1.1 =
+* Hotfix: stripped UTF-8 BOM from every PHP file. On servers without output_buffering, the BOM bytes leaked before the JSON response and corrupted every AJAX call, producing the generic "Something went wrong. Please try again." error on the Overview, Search Console, and PageSpeed panels.
+* Diagnostics: AJAX error messages now include the HTTP status and a snippet of the actual server response, so configuration errors, expired nonces, and PHP fatals are visible instead of being hidden behind a generic fallback.
+* Hardened: nonce expiry (admin-ajax.php "-1" body or HTTP 401/403) now renders an explicit "Your session expired - hard refresh the page" message that points to the real fix.
+* Hardened: dashboard, GSC, and PageSpeed AJAX calls now declare `dataType: 'json'`. jQuery error callback fires on non-JSON responses so the diagnostic kicks in instead of the success branch silently treating a string as `{success:false}`.
+* Hardened: settings template function `insightistic_format_rotated()` wrapped in `function_exists()` to remove a latent redeclare risk if the settings page is rendered twice in the same request.
+* Cleanup: removed the duplicate `i18n.adminEmail` localized key (already available at the top level).
+
+= 3.1.0 =
+* UX: Dashboard now shows skeleton placeholders during initial load instead of an infinite spinner
+* UX: Errors during GA4 / Search Console / PageSpeed loads render a Retry button + a direct link to Settings
+* UX: "Updated X min ago - Force refresh" badge added to every dashboard panel; force refresh bypasses the 15-minute cache
+* UX: Search Console and PageSpeed tabs auto-load on first switch when configured (was: required a manual Load Data click)
+* UX: Stat cards no longer disappear when a metric is missing - they show an em-dash placeholder so the grid no longer reflows
+* UX: Settings save now preserves the active tab through the page reload (was: always reset to GA4)
+* UX: Nonce expiry is now surfaced with a clear error message instead of a silent no-op
+* AI: AI Insights panel shows provider, model, and approximate per-run cost up front
+* AI: Added Copy, Re-run, and Save snapshot actions; the last successful insight is preserved on error
+* AI: Per-provider Change key / Clear key / Test Provider controls on the AI settings tab; "Rotated X days ago" badge per key
+* Email: New Preview Digest button on the Addons page (renders the live digest in a modal before sending)
+* Email: Send Test Digest now warns if the form is dirty so users do not accidentally send to the previously-saved address
+* Addons: Toggles now disable themselves while the AJAX call is in flight; failures show an inline error inside the card
+* System Status: Each failing check now links straight to its fix; added a Recompute button
+* A11y: Bumped low-contrast label colors to AA, added :focus-visible rings on tabs and stat cards, role="status" + screen-reader-text on skeletons
+* Build: admin.min.js + admin.min.css regenerated against the new sources
+
+= 3.0.0 =
+* Final testing release for multiple WordPress site types
+* Added: Branded customer user guide for GA4, Search Console, PageSpeed, AI Analysis, features, and add-ons
+* Improved: Release positioning for the full free addon experience
+* Improved: Version metadata for final launch testing
+
+= 2.2.0 =
+* Added: SEO Opportunity Finder free addon
+* Added: Anomaly Alerts free addon
+* Added: Content Performance Lab free addon
+* Added: WooCommerce Intelligence module with live WooCommerce order/product reporting when WooCommerce is active
+* Added: System Status page with release-readiness checks
+* Added: Non-secret settings export/import
+* Improved: Addons page now ships the launch lineup of 5 free modules
+* Improved: Addon reports use cached dashboard data to protect API quotas
+
+= 2.1.0 =
+* Added: Free Email Automations addon with branded growth digest emails
+* Added: Daily, weekly, and monthly email scheduling with site-timezone send time controls
+* Added: Manual test digest sending from the Addons page
+* Improved: Email digests now use the same full GA4 dashboard payload as the admin dashboard instead of only reading a basic cached snapshot
+* Improved: Addons page now positions Email Automations as a high-value free module
+* Improved: Production asset loading now prefers current minified files when available and falls back safely to source files when minified assets are stale
+
+= 2.0.0 =
+* Added: Google Search Console integration (clicks, impressions, CTR, position, queries, pages, device breakdown)
+* Added: PageSpeed Insights tab with animated SVG score rings and Core Web Vitals grid (LCP, INP, CLS, FCP, TBT, Speed Index)
+* Added: Optional lightweight engagement tracking script (under 2 KB) for outbound links, scroll depth, file downloads, element clicks
+* Added: 4 new GA4 stat cards  Pageviews, Avg. Session Duration, Bounce Rate, New vs Returning
+* Added: Traffic Channel Report card (Organic, Direct, Social, Referral, Email, Paid Search)
+* Added: Top Posts card  filters GA4 for blog/post/news URL paths
+* Added: Addons showcase page with category filter tabs
+* Added: Tabbed dashboard (Overview / Search Console / PageSpeed)
+* Added: 6-tab Settings page (GA4, Search Console, PageSpeed, Engagement, AI Insights, Docs)
+* Added: Shared JWT authentication helper  one service account powers both GA4 and Search Console
+* Improved: Responsive layout across all screen sizes
+* Improved: Top Pages card now shows bounce rate and average time on page
+* Security: All API credentials encrypted with AES-256-CBC  no plaintext storage
+* Security: PageSpeed API key now encrypted at rest (migrates any legacy plaintext value on first save)
+* Performance: Chart.js bundled locally  no external CDN dependency
+* Performance: Minified JS and CSS served in production with SCRIPT_DEBUG fallback to source files
+
+= 1.1.0 =
+* Added: AI Insights panel  OpenAI, Gemini, OpenRouter (free models), Anthropic Claude
+* Added: Source/Medium attribution table with revenue attribution
+* Added: Traffic donut chart by source
+* Added: 15-minute transient caching to minimise API quota usage
+* Added: AES-256 encryption for all stored credentials
+
+= 1.0.0 =
+* Initial release  GA4 sessions, users, revenue, Top Countries, Top Pages, time-series chart

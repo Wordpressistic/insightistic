@@ -412,7 +412,7 @@ if ( ! function_exists( 'insightistic_format_rotated' ) ) {
 							<span class="isp-off"><?php esc_html_e( 'Disabled', 'insightistic' ); ?></span>
 						</span>
 					</label>
-					<p class="isp-hint" style="margin-top:8px;"><?php esc_html_e( 'When enabled, a small script is loaded on the frontend of your site.', 'insightistic' ); ?></p>
+					<p class="isp-hint" style="margin-top:8px;"><?php esc_html_e( 'Tracking requires a consent manager integrated with the WP Consent API and configured for opt-in; the API alone does not display a visitor prompt. Events are sent only after the visitor explicitly allows the Statistics category. Without that integration and positive visitor choice, tracking stays off. Configure and test your consent manager before enabling this setting.', 'insightistic' ); ?></p>
 				</div>
 
 				<div class="isp-field">
@@ -504,7 +504,7 @@ if ( ! function_exists( 'insightistic_format_rotated' ) ) {
 			<div class="isp-settings-card">
 				<div class="isp-settings-card-header">
 					<h2><?php esc_html_e( 'IndexNow', 'insightistic' ); ?></h2>
-					<p class="isp-header-desc"><?php esc_html_e( 'Optional and off by default. When on, the URL of each public post or page you publish or update is sent to the IndexNow API (api.indexnow.org), which shares it with participating search engines such as Bing and Yandex. No account is needed. The plugin writes a small key file to your site root so search engines can verify the site.', 'insightistic' ); ?></p>
+					<p class="isp-header-desc"><?php esc_html_e( 'Optional and off by default. Turn on this switch to submit public post and page URLs when you publish or update them. With an Insightistic account connected, URLs are sent to api.insightistic.com; otherwise they go directly to api.indexnow.org. WordPress “Discourage search engines” blocks submissions and clears pending URLs. The plugin writes a small key file to your site root so search engines can verify the site.', 'insightistic' ); ?></p>
 				</div>
 				<div class="isp-field isp-field-toggle">
 					<label class="isp-label"><?php esc_html_e( 'Submit new and updated URLs to IndexNow', 'insightistic' ); ?></label>

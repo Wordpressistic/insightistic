@@ -17,14 +17,15 @@ This repository uses a manual release process. GitHub Actions are intentionally 
    composer install --prefer-dist --no-interaction
    npm install --no-audit --no-fund
    composer release-check
-   node scripts/check-js.mjs
+node scripts/check-js.mjs
    ```
 
-4. Run the official WordPress.org readme validator and the fresh WordPress acceptance suite.
+4. Run the official WordPress.org readme validator and the fresh WordPress 7.2 acceptance suite. Also verify the 4.7.1 in-place update, saved settings and site pairing, and WooCommerce active/inactive paths. Never delete the existing plugin before upgrading.
+   For the 4.7.1 upgrade gate, download the official GitHub asset to 	ests/docker/olders/insightistic.4.7.1.zip and verify SHA-256 38f04d0e5ddd1e625101cec555fdf7ce4242d93712c625321b166854e2569b6d before running the isolated gate script. This is the GitHub release asset; it is not claimed to be byte-identical to the ZIP previously uploaded to WordPress.org.
 5. Commit the verified release and create a dotted tag that exactly matches the plugin version:
 
    ```bash
-   git tag -a insightistic.4.7.1 -m "Insightistic 4.7.1"
+   git tag -a insightistic.4.8.2 -m "Insightistic 4.8.2"
    git push origin main --follow-tags
    ```
 
@@ -32,13 +33,13 @@ This repository uses a manual release process. GitHub Actions are intentionally 
 
    ```bash
    php scripts/build-release.php
-   php scripts/validate-zip.php dist/insightistic.4.7.1.zip
-   Get-FileHash dist/insightistic.4.7.1.zip -Algorithm SHA256
+   php scripts/validate-zip.php dist/insightistic.4.8.2.zip
+   Get-FileHash dist/insightistic.4.8.2.zip -Algorithm SHA256
    ```
 
 7. Create a GitHub Release for the exact tag and attach:
-   - `dist/insightistic.4.7.1.zip`
-   - `dist/insightistic.4.7.1.zip.sha256`
+   - `dist/insightistic.4.8.2.zip`
+   - `dist/insightistic.4.8.2.zip.sha256`
 
 8. Verify the downloaded GitHub asset against the checksum and confirm the ZIP contains one root directory named `insightistic/`.
 

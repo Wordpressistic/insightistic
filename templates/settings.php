@@ -504,7 +504,7 @@ if ( ! function_exists( 'insightistic_format_rotated' ) ) {
 			<div class="isp-settings-card">
 				<div class="isp-settings-card-header">
 					<h2><?php esc_html_e( 'IndexNow', 'insightistic' ); ?></h2>
-					<p class="isp-header-desc"><?php esc_html_e( 'Optional and off by default. Turn on this switch to submit public post and page URLs when you publish or update them. With an Insightistic account connected, URLs are sent to api.insightistic.com; otherwise they go directly to api.indexnow.org. WordPress “Discourage search engines” blocks submissions and clears pending URLs. The plugin writes a small key file to your site root so search engines can verify the site.', 'insightistic' ); ?></p>
+					<p class="isp-header-desc"><?php esc_html_e( 'Optional and off by default. Turn on this switch to submit public post and page URLs when you publish or update them. With an Insightistic account connected, URLs are sent to api.insightistic.com; otherwise they go directly to api.indexnow.org. WordPress “Discourage search engines” blocks submissions and clears pending URLs. WordPress serves a verification URL under your site home URL so search engines can verify the site.', 'insightistic' ); ?></p>
 				</div>
 				<div class="isp-field isp-field-toggle">
 					<label class="isp-label"><?php esc_html_e( 'Submit new and updated URLs to IndexNow', 'insightistic' ); ?></label>

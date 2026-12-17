@@ -26,7 +26,6 @@ class Insightistic_Admin {
 		add_action( 'wp_ajax_insightistic_preview_email_digest', array( $this, 'ajax_preview_email_digest' ) );
 		add_action( 'wp_ajax_insightistic_get_addon_report', array( $this, 'ajax_get_addon_report' ) );
 		add_action( 'wp_ajax_insightistic_save_ai_snapshot', array( $this, 'ajax_save_ai_snapshot' ) );
-		add_action( 'wp_ajax_insightistic_charge_ai_report', array( $this, 'ajax_charge_ai_report' ) );
 		add_action( 'wp_ajax_insightistic_test_ai_provider', array( $this, 'ajax_test_ai_provider' ) );
 		add_action( 'wp_ajax_insightistic_license_activate', array( $this, 'ajax_license_activate' ) );
 		add_action( 'wp_ajax_insightistic_license_refresh', array( $this, 'ajax_license_refresh' ) );
@@ -231,6 +230,7 @@ class Insightistic_Admin {
 					'hourAgo'         => __( '1 hour ago', 'insightistic' ),
 					'hoursAgo'        => __( 'hours ago', 'insightistic' ),
 					'daysAgo'         => __( 'days ago', 'insightistic' ),
+					'reportEmpty'     => __( 'Load dashboard data before printing a report.', 'insightistic' ),
 					'aiDownload'      => __( 'Download Reports', 'insightistic' ),
 					'aiDownloadPopup' => __( 'Please allow pop-ups to open the printable report.', 'insightistic' ),
 					'aiRerun'         => __( 'Re-run', 'insightistic' ),
@@ -429,30 +429,6 @@ class Insightistic_Admin {
 		$history = array_slice( $history, 0, 3 );
 		update_option( 'insightistic_ai_history', $history, false );
 		wp_send_json_success( __( 'Insight snapshot saved.', 'insightistic' ) );
-	}
-
-	/**
-	 * Charge one downloadable AI report and return the fresh credit balance.
-	 *
-	 * The report itself is assembled locally from the already visible dashboard
-	 * data, but metering remains server-side and cannot be bypassed in JS.
-	 */
-	public function ajax_charge_ai_report() {
-		check_ajax_referer( 'insightistic_nonce', 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( __( 'Insufficient permissions.', 'insightistic' ) );
-		}
-
-		$result = Insightistic_Saas_Client::ai_report_charge();
-		if ( ! $result['ok'] ) {
-			wp_send_json_error( $result['error'] ? $result['error'] : __( 'The report could not be prepared. Please try again.', 'insightistic' ) );
-		}
-
-		if ( ! empty( $result['data']['credits'] ) && is_array( $result['data']['credits'] ) ) {
-			( new Insightistic_License_Manager() )->store_credit_payload( $result['data']['credits'] );
-		}
-
-		wp_send_json_success( array( 'credits' => $result['data']['credits'] ?? array() ) );
 	}
 
 	/**
@@ -674,9 +650,7 @@ class Insightistic_Admin {
 
 		if ( isset( $_POST['insightistic_import_settings_nonce'] ) &&
 			wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['insightistic_import_settings_nonce'] ) ), 'insightistic_import_settings' ) ) {
-			// Raw JSON export blob; decoded then strictly allowlisted and sanitized inside import_settings().
-			$raw    = wp_unslash( $_POST['insightistic_settings_json'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON from this plugin's own admin JS; immediately decoded and sanitized by a strict allowlist inside import_settings().
-			$result = Insightistic_System_Status::import_settings( json_decode( $raw, true ) );
+			$result = Insightistic_System_Status::import_json( wp_unslash( $_POST['insightistic_settings_json'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- import_json validates the JSON structure and sanitizes every allowed field.
 			add_settings_error(
 				'insightistic_system_messages',
 				'insightistic_import',
@@ -706,7 +680,7 @@ class Insightistic_Admin {
 		if ( ! empty( $_POST['api_private_key'] ) ) {
 			// Multi-line PEM key  intentionally not run through sanitize_text_field
 			// (which would strip the newlines); it is encrypted immediately below.
-			$raw_key = wp_unslash( $_POST['api_private_key'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON from this plugin's own admin JS; it is json_decode()d and each field is sanitized/validated before use, never echoed.
+			$raw_key = sanitize_textarea_field( wp_unslash( $_POST['api_private_key'] ) );
 			$enc     = Insightistic_Encryption::encrypt( $raw_key );
 			if ( $enc ) {
 				update_option( 'insightistic_api_private_key', $enc );

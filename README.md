@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://wordpress.org/"><img src="https://img.shields.io/badge/WordPress-5.6%2B-21759b?style=flat-square" alt="WordPress 5.6+"></a>
   <a href="https://www.php.net/"><img src="https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square" alt="PHP 8.0+"></a>
-  <img src="https://img.shields.io/badge/version-4.8.2-brightgreen?style=flat-square" alt="version 4.8.2">
+  <img src="https://img.shields.io/badge/version-4.8.3-brightgreen?style=flat-square" alt="version 4.8.3">
   <img src="https://img.shields.io/badge/License-GPLv2%2B-blue?style=flat-square" alt="GPL v2+">
 </p>
 
@@ -47,7 +47,7 @@ Insightistic brings your most important website growth signals into one clean Wo
 
 | Item | Value |
 | --- | --- |
-| Plugin version | 4.8.2 |
+| Plugin version | 4.8.3 |
 | WordPress requirement | 5.6 or newer |
 | Tested up to | WordPress 7.2 (verified in the isolated 4.8.2 release gate) |
 | PHP requirement | 8.0 or newer |
@@ -84,7 +84,7 @@ The plugin source lives directly at the repository root (standard WordPress plug
 
 From a release (recommended):
 
-1. Download the 4.8.2 package: `insightistic.4.8.2.zip`.
+1. Download the 4.8.3 package: `insightistic.4.8.3.zip`.
 2. In WordPress, go to **Plugins > Add New > Upload Plugin**.
 3. Upload the ZIP file — it extracts to a single `insightistic/` directory.
 4. Activate **Insightistic**.
@@ -113,7 +113,7 @@ npm run build:assets
 - A Google Cloud project and service account for GA4 and Search Console.
 - A PageSpeed Insights API key for PageSpeed reports.
 - Optional: a free Insightistic account for Insightistic Cloud AI, email automation delivery, hosted Cloudflare Traffic Insights, and WooCommerce/site-health sync.
-- Optional: supported AI provider keys for bring-your-own-key AI analysis.
+- Optional: a free Insightistic account for hosted AI analysis.
 
 ---
 
@@ -139,7 +139,7 @@ PageSpeed:
 
 AI Insights:
 
-1. Connect a free Insightistic account for Insightistic Cloud AI, or add a supported provider API key.
+1. Connect a free Insightistic account for Insightistic Cloud AI.
 2. Load analytics data first.
 3. Click **Get AI Insights** from the dashboard.
 

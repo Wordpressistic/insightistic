@@ -16,6 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Insightistic_AI {
 
+	/** Accept bounded JSON objects only. Reject malformed, scalar or list input. */
+	public static function sanitize_analytics_json( $raw ) {
+		if ( ! is_string( $raw ) || strlen( $raw ) > 2097152 || '{' !== substr( ltrim( $raw ), 0, 1 ) ) {
+			return array();
+		}
+		$data = json_decode( $raw, true, 10 );
+		return is_array( $data ) ? self::sanitize_analytics_payload( $data ) : array();
+	}
+
 	/**
 	 * Recursively sanitize an analytics payload decoded from JSON.
 	 *
@@ -34,7 +43,13 @@ class Insightistic_AI {
 		if ( is_array( $data ) ) {
 			$clean = array();
 			foreach ( $data as $key => $value ) {
-				$clean_key = is_string( $key ) ? sanitize_key( $key ) : $key;
+				if ( is_string( $key ) && ! preg_match( '/^[a-zA-Z0-9_.:-]{1,128}$/D', $key ) ) {
+					continue;
+				}
+				$clean_key = is_string( $key ) ? sanitize_text_field( $key ) : $key;
+				if ( in_array( $clean_key, array( '__proto__', 'constructor', 'prototype' ), true ) ) {
+					continue;
+				}
 				$clean[ $clean_key ] = self::sanitize_analytics_payload( $value, $depth + 1 );
 			}
 			return $clean;
@@ -42,7 +57,7 @@ class Insightistic_AI {
 		if ( is_string( $data ) ) {
 			return sanitize_text_field( $data );
 		}
-		if ( is_int( $data ) || is_float( $data ) ) {
+		if ( is_int( $data ) || ( is_float( $data ) && is_finite( $data ) ) ) {
 			return $data;
 		}
 		if ( is_bool( $data ) || null === $data ) {
@@ -149,11 +164,7 @@ class Insightistic_AI {
 			);
 		}
 
-		// Raw JSON payload built by our own dashboard JS; decoded and re-encoded
-		// below, never echoed. json_decode() returns null for malformed input.
-		$raw_data = wp_unslash( $_POST['data'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON from this plugin's own admin JS; immediately decoded and sanitized below.
-		$data     = json_decode( $raw_data, true );
-		$data     = is_array( $data ) ? self::sanitize_analytics_payload( $data ) : array();
+		$data = Insightistic_AI::sanitize_analytics_json( wp_unslash( $_POST['data'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Custom sanitizer validates the JSON envelope, keys and typed values.
 		$days     = isset( $_POST['days'] ) ? absint( wp_unslash( $_POST['days'] ) ) : 28;
 
 		if ( empty( $data ) || ! is_array( $data ) ) {
@@ -285,7 +296,7 @@ class Insightistic_AI {
 	 * @return string
 	 */
 	private function build_commerce_prompt( $data, $days ) {
-		$currency = isset( $data['currency'] ) ? (string) $data['currency'] : 'USD';
+		$currency = isset( $data['currency'] ) && is_string( $data['currency'] ) && preg_match( '/^[A-Z]{3}$/D', $data['currency'] ) ? $data['currency'] : 'USD';
 		$prompt   = "Analyse the following WooCommerce store data for the last {$days} days. Currency: {$currency}.\n\n";
 		$prompt  .= "DATA:\n" . wp_json_encode( $data ) . "\n\n";
 		$prompt  .= 'Focus on: revenue trend, AOV movement, refund rate, repeat-purchase opportunities, product-mix concentration risk, top-customer retention, and quick-win promotions. '

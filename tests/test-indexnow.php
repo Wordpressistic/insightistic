@@ -6,7 +6,7 @@
  * noindex/non-public types, attachment parent rules, publish passes), URL
  * canonicalization (fragment stripped, admin/login/ajax rejected, scheme
  * checks), queue dedupe + cap, chunk-flush math, the SaaS key flow
- * (GET key -> write file -> POST confirm) and failure paths (422 not
+ * (GET key -> serve virtual URL -> POST confirm) and failure paths (422 not
  * initialized, network errors) against the pinned connector contract.
  *
  * @package Insightistic
@@ -593,12 +593,7 @@ assert_true( false !== strpos( $submit_url, '/api/connector/v1/indexnow/submit' 
 assert_true( ! empty( $GLOBALS['insightistic_test_http_calls'][0]['args']['headers']['X-INS-Signature'] ), 'submit is HMAC-signed' );
 
 // Key-file self-heal ran as part of ensure_key() before the submit.
-$fs_writes = $GLOBALS['insightistic_test_fs']->writes;
-assert_true( 1 === count( $fs_writes ), 'exactly one key-file write (self-heal)' );
-assert_true( false !== strpos( $fs_writes[0]['path'], '/' . INDEXNOW_TEST_KEY . '.txt' ), 'key file path is ABSPATH/{key}.txt' );
-assert_same( INDEXNOW_TEST_KEY, $fs_writes[0]['contents'], 'key file body is exactly the key' );
-$fs_chmods = $GLOBALS['insightistic_test_fs']->chmods;
-assert_true( 1 === count( $fs_chmods ) && 0644 === $fs_chmods[0]['mode'] && $fs_chmods[0]['path'] === $fs_writes[0]['path'], 'explicit 0644 chmod only on our own key file' );
+assert_same( array(), $GLOBALS['insightistic_test_fs']->writes, 'verification never writes to the installation directory' );
 assert_true( ! defined( 'FS_CHMOD_FILE' ), 'plugin does not define the core FS_CHMOD_FILE constant' );
 
 /* 7. Failure paths: 422 not initialized + network error keep the queue. */
@@ -660,7 +655,7 @@ Insightistic_IndexNow::queue_add( 'https://site.example/a' );
 $in->flush_queue();
 assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'disconnected flush is a silent no-op' );
 
-/* 8. Key provisioning: GET key -> write file -> POST confirm. */
+/* 8. Key provisioning: GET key -> serve virtual URL -> POST confirm. */
 echo "- key provisioning flow\n";
 indexnow_reset();
 queue_http( 200, wp_json_encode( array(
@@ -684,17 +679,15 @@ assert_same( INDEXNOW_TEST_KEY, $settings['key'], 'key stored after fetch' );
 assert_same( 'https://site.example/' . INDEXNOW_TEST_KEY . '.txt', $settings['key_location'], 'key_location stored from the SaaS response' );
 assert_true( $settings['key_file_confirmed'], 'key_file_confirmed stored after confirm' );
 
-$fs_writes = $GLOBALS['insightistic_test_fs']->writes;
-assert_true( 1 === count( $fs_writes ), 'key file written once' );
-assert_same( INDEXNOW_TEST_KEY, $fs_writes[0]['contents'], 'key file body is the key' );
+assert_same( array(), $GLOBALS['insightistic_test_fs']->writes, 'verification never writes to the installation directory' );
 
-// Second run with a confirmed key and the file present: no HTTP at all.
+// Second run with a confirmed key and no physical file: no HTTP at all.
 $GLOBALS['insightistic_test_fs']->writes   = array();
 $GLOBALS['insightistic_test_http_calls']   = array();
 $GLOBALS['insightistic_test_http_queue']   = array();
 assert_true( Insightistic_IndexNow::ensure_key(), 'second ensure_key run succeeds from cache' );
 assert_same( 0, count( $GLOBALS['insightistic_test_http_calls'] ), 'cached confirmed key makes no key/confirm calls' );
-assert_true( 1 === count( $GLOBALS['insightistic_test_fs']->writes ), 'cached run still self-heals the key file presence' );
+assert_same( array(), $GLOBALS['insightistic_test_fs']->writes, 'verification never writes to the installation directory' );
 
 // Unconfirmed cached key -> only the confirm call.
 indexnow_reset();

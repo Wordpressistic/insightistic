@@ -4,7 +4,7 @@ Tags: analytics, search console, pagespeed, ga4, woocommerce
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 4.8.2
+Stable tag: 4.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,7 +87,7 @@ No. AI analysis is off by default, needs your explicit consent in Settings > AI 
 
 = Which AI service does the plugin use? =
 
-Only Insightistic Cloud AI (api.insightistic.com). The plugin does not store any AI provider key and does not call any AI provider directly; the Insightistic service chooses the model on its side. Each analysis uses AI credits from your Insightistic account; free accounts get a limited monthly allowance.
+Only Insightistic Cloud AI (api.insightistic.com). The plugin does not store any AI provider key and does not call any AI provider directly; the Insightistic service chooses the model on its side. Printing loaded reports and saving PDFs are local and free. Each new cloud analysis uses AI credits from your Insightistic account; free accounts get a limited monthly allowance.
 
 = Do I need an Insightistic account? =
 
@@ -197,7 +197,7 @@ This plugin contacts external services only after you save credentials or explic
 **IndexNow (optional, off by default)**
 
 * Used for: notifying search engines that support IndexNow (such as Bing and Yandex) when you publish or update public content.
-* Data sent: the public URLs of published or updated posts, your site's host name, and the IndexNow key. The plugin writes an IndexNow key file ({key}.txt) to the site root so search engines can verify ownership.
+* Data sent: the public URLs of published or updated posts, your site's host name, and the IndexNow key. WordPress serves the verification URL ({key}.txt) under the public home URL so search engines can verify ownership.
 * When: only after you explicitly turn on "Submit new and updated URLs to IndexNow" in Settings > Engagement, on publish/update. This same switch authorizes either route. With an Insightistic account connected, submissions go through api.insightistic.com; otherwise URLs go straight to https://api.indexnow.org/indexnow. If WordPress Settings > Reading has "Discourage search engines from indexing this site" enabled, new submissions are blocked and pending URLs are discarded.
 * Service: https://api.indexnow.org (and api.insightistic.com when connected)
 * Terms: https://www.indexnow.org/terms (and https://www.insightistic.com/terms/ when connected)
@@ -219,6 +219,11 @@ This plugin contacts external services only after you save credentials or explic
 Disconnecting on the Insightistic > Account screen stops all calls to Insightistic.
 
 == Changelog ==
+
+= 4.8.3 (2026-12-17) =
+* Print or save loaded dashboard reports locally without an account or credits. Only new Cloud AI analysis uses AI credits.
+* Serve the IndexNow verification URL through WordPress without writing a file in the installation directory.
+* Validate settings imports and analytics JSON before use.
 
 = 4.8.2 (2026-12-11) =
 * Privacy: engagement tracking now requires explicit visitor opt-in through the WP Consent API Statistics category and stops on denial or withdrawal; the server rechecks consent for cached-page requests.
@@ -265,6 +270,9 @@ Disconnecting on the Insightistic > Account screen stops all calls to Insightist
 * Improved: Speed Test opportunity rows use a responsive, bounded layout for long titles/descriptions and savings values.
 
 == Upgrade Notice ==
+
+= 4.8.3 =
+Free local report printing, virtual IndexNow verification and stricter JSON validation.
 
 = 4.8.2 =
 Apply this update over the existing plugin. Do not delete the plugin first; deletion may remove saved settings and site pairing.

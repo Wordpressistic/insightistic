@@ -328,7 +328,7 @@ class Insightistic_License_Manager {
 	}
 
 	/**
-	 * Store a live credit balance returned by an AI/report request without a
+	 * Store a live credit balance returned by an Cloud AI request without a
 	 * second network round-trip to validate the whole license.
 	 *
 	 * @param array $credits Structured credit payload from the SaaS API.

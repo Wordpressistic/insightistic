@@ -248,7 +248,7 @@ $insightistic_isp_credit_packs  = apply_filters(
 				<span><?php esc_html_e( 'Credit balance is not available from the connected account yet.', 'insightistic' ); ?></span>
 				<?php endif; ?>
 				<?php /* translators: %d: number of AI credits charged for one analysis. */ ?>
-				<span><?php echo esc_html( sprintf( __( '%d credits per AI analysis/report', 'insightistic' ), Insightistic_AI::CREDITS_PER_ANALYSIS ) ); ?></span>
+				<span><?php echo esc_html( sprintf( __( '%d credits per Cloud AI analysis', 'insightistic' ), Insightistic_AI::CREDITS_PER_ANALYSIS ) ); ?></span>
 			</div>
 
 			<?php if ( $insightistic_isp_credits['known'] && (int) $insightistic_isp_credits['total'] <= 0 ) : ?>

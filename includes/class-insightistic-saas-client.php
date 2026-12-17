@@ -109,11 +109,6 @@ class Insightistic_Saas_Client {
 		return self::request( 'POST', '/api/plugin/ai-insights', $body, true, max( 15, min( 120, $timeout ) ) );
 	}
 
-	/** Charge one downloadable AI report through the connected account. */
-	public static function ai_report_charge() {
-		return self::request( 'POST', '/api/plugin/ai-reports', array(), true );
-	}
-
 	/**
 	 * Fetch Cloudflare Traffic Insights via the connected Insightistic
 	 * account  the zero-config default (see docs/APP-CONNECT-WORKFLOW.md

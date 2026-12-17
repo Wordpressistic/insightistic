@@ -70,6 +70,8 @@ class Insightistic_IndexNow {
 	 * sync cron pattern in Insightistic_License_Manager.
 	 */
 	public function init() {
+		add_action( 'init', array( $this, 'register_key_route' ) );
+		add_action( 'template_redirect', array( $this, 'serve_key' ), 0 );
 		add_filter( 'cron_schedules', array( $this, 'add_cron_schedule' ) );
 		add_action( 'save_post', array( $this, 'maybe_submit_post' ), 20, 3 );
 		add_action( 'update_option_insightistic_indexnow_direct', array( $this, 'authorization_option_updated' ), 10, 2 );
@@ -486,9 +488,41 @@ class Insightistic_IndexNow {
 	/* ------------------------------------------------------------------ */
 
 	/**
-	 * Make sure a SaaS-issued IndexNow key exists, is written to
-	 * ABSPATH/{key}.txt (Bing verifies it there) and is confirmed back to the
-	 * SaaS. Safe to call repeatedly; each failed step logs and defers to the
+	 * Register the exact public verification URL for the current key.
+	 */
+	public function register_key_route() {
+		$key = self::public_key();
+		if ( '' !== $key ) {
+			add_rewrite_rule( '^' . $key . '\.txt$', 'index.php?pagename=' . $key . '.txt', 'top' );
+		}
+	}
+
+	/** Only expose a valid key while public submission is authorized. */
+	private static function public_key() {
+		if ( ! self::is_enabled() || ! self::site_is_indexable() ) {
+			return '';
+		}
+		$key = self::settings()['key'];
+		return is_string( $key ) && preg_match( '/^[a-f0-9]{32}$/D', $key ) ? $key : '';
+	}
+
+	/** Match WordPress's home-relative request even before rewrite rules refresh. */
+	public function serve_key() {
+		global $wp;
+		$key = self::public_key();
+		if ( '' === $key || $key . '.txt' !== $wp->request ) {
+			return;
+		}
+
+		status_header( 200 );
+		nocache_headers();
+		header( 'Content-Type: text/plain; charset=UTF-8' );
+		echo esc_html( $key );
+		exit;
+	}
+
+	/**
+	 * Provision and confirm the verification URL. Failed steps retry on the
 	 * next flush/cron tick.
 	 *
 	 * @return bool True when a confirmed key is in place.
@@ -505,17 +539,7 @@ class Insightistic_IndexNow {
 		$settings = self::settings();
 
 		if ( '' !== $settings['key'] && 'local' !== $settings['key_source'] && preg_match( '/^[a-f0-9]{32}$/', $settings['key'] ) ) {
-			if ( $settings['key_file_confirmed'] ) {
-				// Self-heal: the key file must keep being served from the root.
-				if ( ! self::key_file_exists( $settings['key'] ) ) {
-					return self::write_key_file( $settings['key'] );
-				}
-				return true;
-			}
-
-			// Key cached but never confirmed — finish that step only.
-			return ( self::key_file_exists( $settings['key'] ) || self::write_key_file( $settings['key'] ) )
-				&& self::confirm_key( $settings['key'] );
+			return $settings['key_file_confirmed'] || self::confirm_key( $settings['key'] );
 		}
 
 		$res = Insightistic_Saas_Client::indexnow_get_key();
@@ -533,17 +557,8 @@ class Insightistic_IndexNow {
 		$settings['key']          = $key;
 		$settings['key_source']   = 'saas';
 		$settings['key_file_confirmed'] = false;
-		$settings['key_location'] = ! empty( $res['data']['key_location'] )
-			? sanitize_text_field( (string) $res['data']['key_location'] )
-			: home_url( '/' . $key . '.txt' );
+		$settings['key_location'] = home_url( '/' . $key . '.txt' );
 		update_option( self::OPT, $settings, false );
-
-		if ( ! self::write_key_file( $key ) ) {
-			self::log( 'IndexNow: could not write the key file to the site root.', 'error' );
-			return false;
-		}
-
-		self::log( 'IndexNow key file written: ' . $key . '.txt' );
 
 		return self::confirm_key( $key );
 	}
@@ -552,31 +567,22 @@ class Insightistic_IndexNow {
 	 * Account-free mode: generate a key on this site, serve it from the site
 	 * root, and use it directly with the public IndexNow endpoint.
 	 *
-	 * @return bool True when a local key file is in place.
+	 * @return bool True when a local verification URL is configured.
 	 */
 	private static function ensure_local_key() {
 		$settings = self::settings();
 
 		if ( 'local' === $settings['key_source'] && preg_match( '/^[a-f0-9]{32}$/', $settings['key'] ) ) {
-			if ( ! self::key_file_exists( $settings['key'] ) && ! self::write_key_file( $settings['key'] ) ) {
-				return false;
-			}
 			return true;
 		}
 
 		$key = bin2hex( random_bytes( 16 ) );
-
-		if ( ! self::write_key_file( $key ) ) {
-			self::log( 'IndexNow: could not write the key file to the site root.', 'error' );
-			return false;
-		}
 
 		$settings['key']                = $key;
 		$settings['key_source']         = 'local';
 		$settings['key_location']       = home_url( '/' . $key . '.txt' );
 		$settings['key_file_confirmed'] = true;
 		update_option( self::OPT, $settings, false );
-		self::log( 'IndexNow key file written: ' . $key . '.txt' );
 
 		return true;
 	}
@@ -607,7 +613,7 @@ class Insightistic_IndexNow {
 					array(
 						'host'        => $host,
 						'key'         => $settings['key'],
-						'keyLocation' => $settings['key_location'],
+						'keyLocation' => home_url( '/' . $settings['key'] . '.txt' ),
 						'urlList'     => array_values( $urls ),
 					)
 				),
@@ -653,60 +659,6 @@ class Insightistic_IndexNow {
 		}
 
 		return $confirmed;
-	}
-
-	/**
-	 * Whether ABSPATH/{key}.txt exists (best effort).
-	 *
-	 * @param string $key IndexNow key.
-	 * @return bool
-	 */
-	private static function key_file_exists( $key ) {
-		return file_exists( self::key_file_path( $key ) );
-	}
-
-	/**
-	 * Absolute path of the key file at the site root.
-	 *
-	 * @param string $key IndexNow key.
-	 * @return string
-	 */
-	private static function key_file_path( $key ) {
-		return rtrim( ABSPATH, '/\\' ) . '/' . $key . '.txt';
-	}
-
-	/**
-	 * Write the key file via WP_Filesystem, falling back to a direct write
-	 * when the filesystem API cannot initialize (credentials required).
-	 *
-	 * @param string $key IndexNow key.
-	 * @return bool
-	 */
-	private static function write_key_file( $key ) {
-		$path    = self::key_file_path( $key );
-		$content = $key; // The file's body must be exactly the key.
-
-		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-
-		global $wp_filesystem;
-		if ( ( ! $wp_filesystem || ! is_object( $wp_filesystem ) ) && ! WP_Filesystem() ) {
-			return false;
-		}
-		if ( ! $wp_filesystem || ! is_object( $wp_filesystem ) ) {
-			return false;
-		}
-
-		if ( ! $wp_filesystem->put_contents( $path, $content ) ) {
-			return false;
-		}
-
-		// Explicit permissions on our own key file only (world-readable so
-		// search engines can fetch it); no global FS_CHMOD_FILE override.
-		$wp_filesystem->chmod( $path, 0644 );
-
-		return true;
 	}
 
 	/*

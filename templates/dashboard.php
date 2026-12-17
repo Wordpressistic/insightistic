@@ -117,6 +117,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 				</button>
 				<div id="isp-overview-cache" class="isp-cache-badge" aria-live="polite" style="display:none;"></div>
 			</div>
+			<button type="button" class="isp-btn" data-print-report="overview"><?php esc_html_e( 'Print / Save PDF', 'insightistic' ); ?></button>
 			<?php if ( $insightistic_ai_enabled && 'none' !== $insightistic_ai_provider ) : ?>
 			<button id="isp-ai-analyze" class="isp-btn isp-btn-ai" style="display:none;" title="<?php esc_attr_e( 'AI runs on demand only  never auto-triggered', 'insightistic' ); ?>">
 				<?php esc_html_e( 'Get AI Insights', 'insightistic' ); ?>
@@ -335,6 +336,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 				<span></span>
 				<?php esc_html_e( 'Search Console data has a 23 day delay and shows up to 16 months.', 'insightistic' ); ?>
 			</div>
+			<button type="button" class="isp-btn" data-print-report="gsc"><?php esc_html_e( 'Print / Save PDF', 'insightistic' ); ?></button>
 			<?php if ( $insightistic_ai_enabled && 'none' !== $insightistic_ai_provider ) : ?>
 			<button id="isp-gsc-ai-analyze" class="isp-btn isp-btn-ai" style="display:none;" title="<?php esc_attr_e( 'AI runs on demand only — never auto-triggered', 'insightistic' ); ?>">
 				<?php esc_html_e( 'Get AI Insights', 'insightistic' ); ?>
@@ -451,6 +453,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 				</button>
 				<div id="isp-psi-cache" class="isp-cache-badge" aria-live="polite" style="display:none;"></div>
 			</div>
+			<button type="button" class="isp-btn" data-print-report="pagespeed"><?php esc_html_e( 'Print / Save PDF', 'insightistic' ); ?></button>
 			<?php if ( $insightistic_ai_enabled && 'none' !== $insightistic_ai_provider ) : ?>
 			<button id="isp-psi-ai-analyze" class="isp-btn isp-btn-ai" style="display:none;" title="<?php esc_attr_e( 'AI runs on demand only — never auto-triggered', 'insightistic' ); ?>">
 				<?php esc_html_e( 'Get AI Insights', 'insightistic' ); ?>
@@ -580,6 +583,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 				</button>
 				<div id="isp-cf-cache" class="isp-cache-badge" aria-live="polite" style="display:none;"></div>
 			</div>
+			<button type="button" class="isp-btn" data-print-report="cloudflare"><?php esc_html_e( 'Print / Save PDF', 'insightistic' ); ?></button>
 			<?php if ( $insightistic_ai_enabled && 'none' !== $insightistic_ai_provider ) : ?>
 			<button id="isp-cf-ai-analyze" class="isp-btn isp-btn-ai" style="display:none;">
 				<?php esc_html_e( 'Get Traffic AI Insights', 'insightistic' ); ?>
@@ -666,7 +670,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 		<div id="isp-cf-security" style="display:none;"></div>
 
 		<!-- AI INSIGHTS (Phase 5) -->
-		<div id="isp-cf-ai-insights" class="isp-ai-container" style="display:none;"></div>
+		<div id="isp-cf-ai-insights" data-ai-context="cloudflare" class="isp-ai-container" style="display:none;"></div>
 
 	</div><!-- /#isp-dash-cloudflare -->
 	<?php endif; ?>
@@ -697,6 +701,7 @@ $insightistic_cf_available = class_exists( 'Insightistic_Cloudflare' ) && Insigh
 				</button>
 				<div id="isp-woo-cache" class="isp-cache-badge" aria-live="polite" style="display:none;"></div>
 			</div>
+			<button type="button" class="isp-btn" data-print-report="woo"><?php esc_html_e( 'Print / Save PDF', 'insightistic' ); ?></button>
 			<?php if ( $insightistic_ai_enabled && 'none' !== $insightistic_ai_provider ) : ?>
 			<button id="isp-woo-ai-analyze" class="isp-btn isp-btn-ai" style="display:none;">
 				<?php esc_html_e( 'Get Commerce AI Insights', 'insightistic' ); ?>

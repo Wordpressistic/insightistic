@@ -676,12 +676,23 @@
 		$.each( selectors, function ( _, selector ) {
 			var el = document.querySelector( selector );
 			if ( el && $( el ).is( ':visible' ) ) {
-				sections.push( el.outerHTML );
+				// A canvas loses its bitmap when serialized to HTML.
+				var copy = el.cloneNode( true );
+				$( copy ).find( 'canvas' ).each( function ( index ) {
+					var canvas = el.querySelectorAll( 'canvas' )[ index ];
+					var img = document.createElement( 'img' );
+					img.alt = canvas.getAttribute( 'aria-label' ) || '';
+					img.style.maxWidth = '100%';
+					img.src = canvas.toDataURL();
+					this.parentNode.replaceChild( img, this );
+				} );
+				sections.push( copy.outerHTML );
 			}
 		} );
 
 		var aiPanel = $panel.find( '.isp-ai-panel' ).first().prop( 'outerHTML' ) || '';
 		if ( ! sections.length && ! aiPanel ) {
+			window.alert( insightisticPro.i18n.reportEmpty );
 			return;
 		}
 
@@ -698,7 +709,7 @@
 		// which was the cause of the reported about:blank report screen.
 		var reportWindow = window.open( '', '_blank' );
 		if ( ! reportWindow ) {
-			$panel.find( '#isp-ai-toolbar-status' ).text( insightisticPro.i18n.aiDownloadPopup || 'Please allow pop-ups to open the printable report.' );
+			window.alert( insightisticPro.i18n.aiDownloadPopup || 'Please allow pop-ups to open the printable report.' );
 			return;
 		}
 		reportWindow.document.write( '<!doctype html><html><head><meta charset="utf-8"><title>Insightistic</title></head><body style="font-family:system-ui,sans-serif;padding:32px;color:#334155"><p>Preparing your Insightistic report…</p></body></html>' );
@@ -715,32 +726,18 @@
 		var reportHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + escHtml( title ) + '</title>' +
 			( cssUrl ? '<link rel="stylesheet" href="' + cssUrl + '">' : '' ) +
 			'<style>@page{size:auto;margin:14mm}body{background:#fff!important;color:#111827!important;padding:24px!important}.isp-report-document{max-width:1100px;margin:0 auto}.isp-report-cover{padding:28px 32px;margin-bottom:20px;border-radius:18px;background:linear-gradient(135deg,#0f172a,#155e75);color:#fff}.isp-report-brand{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}.isp-report-cover h1{margin:8px 0;font-size:28px;color:#fff}.isp-report-cover p{margin:0;color:rgba(255,255,255,.75)}.isp-report-ai h2,.isp-report-data h2{margin:20px 0 10px;color:#0f172a;font-size:18px}.isp-report-data>*{break-inside:avoid}.isp-report-data .isp-skeleton-wrap,.isp-report-data .isp-ai-toolbar,.isp-report-data button{display:none!important}.isp-report-ai .isp-ai-panel{break-inside:avoid}.isp-report-ai .isp-ai-footer{display:block}.isp-report-data .isp-tab-content,.isp-report-data [style*="display:none"]{display:block!important}.isp-report-data .isp-ai-container{display:none!important}.isp-report-data .isp-chart-card{break-inside:avoid}.isp-report-data canvas{max-width:100%}@media print{body{padding:0!important}.isp-report-cover{print-color-adjust:exact;-webkit-print-color-adjust:exact}.isp-report-ai .isp-ai-panel{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>' + body + '</body></html>';
-		var finishReport = function () {
-			reportWindow.document.open();
-			reportWindow.document.write( reportHtml );
-			reportWindow.document.close();
-			reportWindow.focus();
-			window.setTimeout( function () { reportWindow.print(); }, 400 );
-		};
-
-		$.ajax( {
-			url: insightisticPro.ajaxUrl,
-			method: 'POST',
-			data: { action: 'insightistic_charge_ai_report', nonce: insightisticPro.nonce },
-			success: function ( res ) {
-				if ( res.success ) {
-					finishReport();
-					return;
-				}
-				reportWindow.close();
-				$panel.find( '#isp-ai-toolbar-status' ).text( responseMessage( res ) || 'Report credits are unavailable.' );
-			},
-			error: function ( jqXHR, textStatus ) {
-				reportWindow.close();
-				$panel.find( '#isp-ai-toolbar-status' ).text( diagnoseAjaxError( jqXHR, textStatus ) );
-			}
-		} );
+		reportWindow.document.open();
+		reportWindow.document.write( reportHtml );
+		reportWindow.document.close();
+		reportWindow.focus();
+		window.setTimeout( function () { reportWindow.print(); }, 400 );
 	}
+
+	$( document ).on( 'click', '[data-print-report]', function () {
+		var context = $( this ).attr( 'data-print-report' );
+		var panels = { overview: '#isp-ai-insights', gsc: '#isp-gsc-ai-insights', pagespeed: '#isp-psi-ai-insights', cloudflare: '#isp-cf-ai-insights', woo: '#isp-woo-ai-insights' };
+		downloadAIReport( context, $( panels[ context ] ).filter( ':visible' ) );
+	} );
 
 	function clearMetricInsightSlots( scope ) {
 		$( ( scope || '' ) + ' .isp-card-ai-slot' ).empty().hide();
@@ -840,12 +837,14 @@
 				return;
 			}
 			if ( 'rerun' === action ) {
+				if ( 'cloudflare' === context ) { runCfAI(); return; }
 				if ( $panel.is( '#isp-woo-ai-insights' ) || 'woo' === context ) { runWooAI(); } else { runAIContext( context ); }
 				return;
 			}
 			if ( 'save' === action ) {
 				var inCommerce = $panel.is( '#isp-woo-ai-insights' ) || 'woo' === context;
 				var payload = inCommerce ? lastWooAIHtml : ( lastAIHtmlByContext[ context ] || lastAIHtml );
+				if ( 'cloudflare' === context ) { payload = $panel.find( '.isp-ai-panel' ).first().prop( 'outerHTML' ); }
 				if ( ! payload ) {
 					$panel.find( '#isp-ai-toolbar-status' ).text( 'No insight content to save.' );
 					return;

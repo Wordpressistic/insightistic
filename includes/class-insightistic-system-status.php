@@ -83,6 +83,52 @@ class Insightistic_System_Status {
 		return $out;
 	}
 
+	/** Validate the export envelope before processing its individual fields. */
+	public static function import_json( $raw ) {
+		$payload = is_string( $raw ) && strlen( $raw ) <= 262144 ? json_decode( $raw, true, 5 ) : null;
+		return self::import_settings( $payload );
+	}
+
+	/** Only canonical checkbox values can enable an option. */
+	private static function flag( $value ) {
+		return in_array( $value, array( true, 1, '1' ), true ) ? 1 : 0;
+	}
+
+	/** Build a new map from known fields only. Never persist submitted keys. */
+	private static function clean_group( $key, $values ) {
+		$clean = array();
+		if ( 'insightistic_addons' === $key ) {
+			foreach ( array( 'email_automations', 'seo_opportunities', 'anomaly_alerts', 'content_lab', 'woocommerce_pro' ) as $slug ) {
+				if ( isset( $values[ $slug ] ) ) {
+					$clean[ $slug ] = self::flag( $values[ $slug ] );
+				}
+			}
+			return $clean;
+		}
+
+		$clean['enabled'] = self::flag( $values['enabled'] ?? 0 );
+		$frequency        = $values['frequency'] ?? '';
+		$day              = $values['day'] ?? '';
+		$time             = $values['time'] ?? '';
+		$clean['frequency'] = in_array( $frequency, array( 'daily', 'weekly', 'monthly' ), true ) ? $frequency : 'weekly';
+		$clean['day']       = in_array( $day, array( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' ), true ) ? $day : 'monday';
+		$clean['time']      = is_string( $time ) && preg_match( '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $time ) ? $time : '09:00';
+
+		$raw = $values['recipients'] ?? '';
+		$addresses = is_string( $raw ) ? preg_split( '/[,;\s]+/', $raw, -1, PREG_SPLIT_NO_EMPTY ) : array();
+		$valid = array();
+		foreach ( $addresses as $address ) {
+			if ( is_email( $address ) ) {
+				$valid[] = sanitize_email( $address );
+			}
+		}
+		$clean['recipients'] = implode( ', ', array_unique( $valid ) );
+		if ( ! $valid ) {
+			$clean['enabled'] = 0;
+		}
+		return $clean;
+	}
+
 	/**
 	 * Import allowed non-secret settings.
 	 *
@@ -90,7 +136,7 @@ class Insightistic_System_Status {
 	 * @return true|WP_Error
 	 */
 	public static function import_settings( $payload ) {
-		if ( empty( $payload['settings'] ) || ! is_array( $payload['settings'] ) ) {
+		if ( ! is_array( $payload ) || ( isset( $payload['plugin'] ) && 'insightistic' !== $payload['plugin'] ) || empty( $payload['settings'] ) || ! is_array( $payload['settings'] ) ) {
 			return new WP_Error( 'insightistic_bad_import', __( 'Invalid settings import file.', 'insightistic' ) );
 		}
 
@@ -99,7 +145,7 @@ class Insightistic_System_Status {
 		$allowed = array(
 			'insightistic_property_id'               => 'text',
 			'insightistic_api_email'                 => 'email',
-			'insightistic_gsc_property_url'          => 'url',
+			'insightistic_gsc_property_url'          => 'gsc',
 			'insightistic_pagespeed_default_url'     => 'url',
 			'insightistic_cloudflare_zone_id'        => 'text',
 			'insightistic_cloudflare_account_id'     => 'text',
@@ -114,14 +160,19 @@ class Insightistic_System_Status {
 			'insightistic_email_automations'         => 'array',
 		);
 
-		foreach ( $payload['settings'] as $key => $value ) {
-			$key = sanitize_key( $key );
-			if ( ! isset( $allowed[ $key ] ) ) {
+		$pending = array();
+		foreach ( $allowed as $key => $type ) {
+			if ( ! isset( $payload['settings'][ $key ] ) ) {
 				continue;
 			}
-
-			$type = $allowed[ $key ];
+			$value = $payload['settings'][ $key ];
+			if ( 'array' !== $type && ! is_scalar( $value ) ) {
+				continue;
+			}
 			switch ( $type ) {
+				case 'gsc':
+					$clean = Insightistic_GSC::normalize_property_input( sanitize_text_field( (string) $value ) );
+					break;
 				case 'email':
 					$clean = sanitize_email( is_string( $value ) ? $value : '' );
 					break;
@@ -129,10 +180,17 @@ class Insightistic_System_Status {
 					$clean = esc_url_raw( is_string( $value ) ? $value : '' );
 					break;
 				case 'bool':
-					$clean = empty( $value ) ? 0 : 1;
+					$clean = self::flag( $value );
+					// An imported file cannot grant consent for external services.
+					if ( $clean && in_array( $key, array( 'insightistic_ai_consent', 'insightistic_indexnow_direct', 'insightistic_engagement_enabled' ), true ) ) {
+						continue 2;
+					}
 					break;
 				case 'array':
-					$clean = is_array( $value ) ? map_deep( $value, 'sanitize_text_field' ) : array();
+					if ( ! is_array( $value ) ) {
+						continue 2;
+					}
+					$clean = self::clean_group( $key, $value );
 					break;
 				case 'text':
 				default:
@@ -140,6 +198,13 @@ class Insightistic_System_Status {
 					break;
 			}
 
+			$pending[ $key ] = $clean;
+		}
+
+		if ( ! $pending ) {
+			return new WP_Error( 'insightistic_bad_import', __( 'Invalid settings import file.', 'insightistic' ) );
+		}
+		foreach ( $pending as $key => $clean ) {
 			update_option( $key, $clean );
 		}
 

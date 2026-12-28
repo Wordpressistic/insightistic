@@ -81,7 +81,15 @@ class Insightistic_Engagement {
 		if ( ! $path ) {
 			return;
 		}
-		$path = mb_substr( $path, 0, 300 );
+		// mbstring is optional. Preserve the character limit and valid UTF-8
+		// on hosts without it; skip invalid input rather than corrupt the log.
+		if ( function_exists( 'mb_substr' ) ) {
+			$path = mb_substr( $path, 0, 300, 'UTF-8' );
+		} elseif ( 1 === preg_match( '/\A.{1,300}/us', $path, $matches ) ) {
+			$path = $matches[0];
+		} else {
+			return;
+		}
 
 		$referrer_host = '';
 		if ( ! empty( $_SERVER['HTTP_REFERER'] ) ) {

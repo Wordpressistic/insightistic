@@ -21,6 +21,7 @@ $suites = array(
 	'test-review-input.php',
 	'test-tracking-privacy.php',
 	'test-engagement-collector.php',
+	'test-404-monitor.php',
 	'test-cloudflare-sync.php',
 	'test-do-next.php',
 );

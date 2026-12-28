@@ -4,7 +4,7 @@ Tags: analytics, search console, pagespeed, ga4, woocommerce
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 4.8.3
+Stable tag: 4.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -220,6 +220,9 @@ Disconnecting on the Insightistic > Account screen stops all calls to Insightist
 
 == Changelog ==
 
+= 4.8.4 (2026-12-28) =
+* Fixed: the server-side 404 monitor no longer requires the optional mbstring function and preserves the valid UTF-8 path limit.
+
 = 4.8.3 (2026-12-17) =
 * Print or save loaded dashboard reports locally without an account or credits. Only new Cloud AI analysis uses AI credits.
 * Serve the IndexNow verification URL through WordPress without writing a file in the installation directory.
@@ -270,6 +273,9 @@ Disconnecting on the Insightistic > Account screen stops all calls to Insightist
 * Improved: Speed Test opportunity rows use a responsive, bounded layout for long titles/descriptions and savings values.
 
 == Upgrade Notice ==
+
+= 4.8.4 =
+Compatibility fix for the server-side 404 monitor. Update over the existing plugin to retain settings and site pairing.
 
 = 4.8.3 =
 Free local report printing, virtual IndexNow verification and stricter JSON validation.
